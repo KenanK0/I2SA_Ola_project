@@ -32,7 +32,7 @@ export type ApplauseScenario = "emergent" | "protocole" | "libre";
 export type ApplauseRegime = "champMoyen" | "local";
 
 export interface ApplauseParams {
-  /** Pulsation moyenne du mode I (rad/s), dispersion D (rad/s) et couplage K (1/s), déjà multipliés par λ. */
+  /** Pulsation moyenne du mode I (rad/s), dispersion D (rad/s) et couplage K (1/s), unités du papier. */
   omegaMean: number;
   dispersion: number;
   K: number;
@@ -42,7 +42,7 @@ export interface ApplauseParams {
   noiseWindow: number;
   scenario: ApplauseScenario;
   regime: ApplauseRegime;
-  /** Protocole imposé : instants (s) déjà divisés par λ. */
+  /** Protocole imposé : instants (s) dans l'unité de temps du papier. */
   protocol: { doubleAt: number; rampFrom: number; rampTo: number };
   emergent: {
     switchRate: number;

@@ -2,6 +2,8 @@
  * Moteur de l'application : possède les simulations, applique les réglages, et avance la
  * simulation active à pas fixe avec un accumulateur (indépendant de la fréquence d'affichage).
  */
+import { applauseAudio } from "@/audio/applauseAudio";
+import { ApplauseController } from "./controllers/applauseController";
 import { OlaController } from "./controllers/olaController";
 import { StadiumModel } from "./controllers/stadiumModel";
 import { getState, subscribe, type UiState } from "./store";
@@ -17,6 +19,7 @@ const MAX_STEPS_PER_FRAME = 400;
 export class Engine {
   model: StadiumModel;
   ola: OlaController;
+  applause: ApplauseController;
   private acc = 0;
   private last: UiState;
   /** Temps de calcul de la simulation sur la dernière image (ms). */
@@ -28,6 +31,8 @@ export class Engine {
     this.last = s;
     this.model = new StadiumModel(s.ola.rows);
     this.ola = new OlaController(this.model, s.ola, s.seed);
+    this.applause = new ApplauseController(this.model, s.applause, s.seed);
+    applauseAudio.setVolume(s.applause.volume, s.applause.muted);
     subscribe(() => this.sync());
   }
 
@@ -40,6 +45,11 @@ export class Engine {
     if (s.ola !== p.ola || s.seed !== p.seed || this.model.version !== this.layoutSeen) {
       this.ola.apply(s.ola, s.seed);
     }
+    if (s.applause !== p.applause || s.seed !== p.seed || this.model.version !== this.layoutSeen) {
+      this.applause.apply(s.applause, s.seed);
+      applauseAudio.setVolume(s.applause.volume, s.applause.muted);
+    }
+    if (s.tab !== p.tab || s.playing !== p.playing) applauseAudio.silence();
     if (s.resetToken !== p.resetToken) this.resetActive(s);
     if (s.tab !== p.tab) this.acc = 0;
     this.layoutSeen = this.model.version;
@@ -50,12 +60,14 @@ export class Engine {
   private resetActive(s: UiState): void {
     this.acc = 0;
     if (s.tab === "ola" || s.tab === "soiree") this.ola.reset(s.seed);
+    if (s.tab === "applause" || s.tab === "soiree") this.applause.reset(s.seed);
   }
 
   /** Simulation pilotée par l'onglet courant. */
   activeModule(): SimModule | null {
     const tab = getState().tab;
     if (tab === "ola") return this.ola;
+    if (tab === "applause") return this.applause;
     return null;
   }
 
@@ -73,6 +85,15 @@ export class Engine {
     }
     if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
     this.simMs = performance.now() - t0;
+    if (mod === this.applause) {
+      applauseAudio.pump(this.applause.bursts, this.applause.time, s.speed);
+      this.applause.bursts.length = 0;
+    }
+  }
+
+  /** Ce que peint la vue 3D : la ola ou les applaudissements. */
+  painter(): OlaController | ApplauseController {
+    return getState().tab === "applause" ? this.applause : this.ola;
   }
 
   /** Fraction du pas suivant déjà écoulée, pour l'interpolation visuelle. */

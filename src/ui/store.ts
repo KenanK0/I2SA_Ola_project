@@ -20,11 +20,11 @@ export interface OlaSettings {
 
 export interface ApplauseSettings {
   regime: "champMoyen" | "local";
-  scenario: "emergent" | "protocole" | "libre";
+  /** h2 : règles émergentes retenues ; h1 : hypothèse du brief telle quelle ; protocole : papier. */
+  scenario: "h2" | "h1" | "protocole";
   K: number;
   dispersionRatio: number;
   userWeight: number;
-  switchRate: number;
   volume: number;
   muted: boolean;
 }
@@ -68,11 +68,10 @@ const initial: UiState = {
   },
   applause: {
     regime: "champMoyen",
-    scenario: "emergent",
+    scenario: "h2",
     K: APPLAUSE.K,
     dispersionRatio: APPLAUSE.dispersionRatio,
     userWeight: APPLAUSE.userWeight,
-    switchRate: APPLAUSE.emergent.switchRate,
     volume: 0.8,
     muted: false,
   },

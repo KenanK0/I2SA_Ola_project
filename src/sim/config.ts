@@ -125,16 +125,21 @@ export const APPLAUSE = {
   /** Intensité d'un claquement (la formule « I0 = ω/ω » du PDF est illisible). */
   clapIntensity: 1, // choix du projet : intensité constante par claquement (formule du papier illisible)
   /** Pas d'intégration (s), dans l'unité de temps du papier. */
-  dt: 0.01, // choix du projet, à valider par le test « pas divisé par deux »
+  dt: 0.02, // choix du projet, validé : q(t) identique à 0,005 près avec 0,01 et 0,005 (tests/applause.test.ts, exp:applause)
   /**
-   * Facteur d'échelle de temps de la démo (décision Q5) : ω, D et K sont multipliés par λ, ce qui
-   * laisse la dynamique de Kuramoto inchangée en temps réduit. λ ramène la période du mode I à celle
-   * mesurée dans une salle (fig. 2e : période ≈ 0,45 s avant la synchronisation, contre 1 s dans la simulation).
+   * Facteur d'échelle de temps de la démo (décision Q5). La simulation tourne toujours dans l'unité de
+   * temps du papier ; la démo la rejoue λ fois plus vite (multiplier ω, D, K et diviser tous les temps
+   * par λ ne change pas la dynamique). λ ramène la période du mode I à celle mesurée dans une salle
+   * (fig. 2e : période ≈ 0,45 s avant la synchronisation, contre 1 s dans la simulation du papier).
    */
   timeScale: 2.2, // choix du projet, lu sur Néda et al. 2000 PRE fig. 2e (période ≈ 0,45 s), approximatif
   /** Poids de l'utilisateur (barre espace), en fraction de la population. */
   userWeight: 0.1, // choix du projet, réglable
-  /** Règles émergentes (décision Q7), hypothèses du projet. */
+  /**
+   * Règles émergentes (décision Q7), hypothèses du projet, temps dans l'unité du papier.
+   * `emergent` : hypothèse H1 telle que décrite dans le brief. `emergentH2` : variante retenue pour
+   * la démo, après l'étude d'ablation de exp:applause (docs/RESULTATS.md).
+   */
   emergent: {
     /** H1 : probabilité par seconde qu'un agent passe en mode lent. */
     switchRate: 0.05, // choix du projet, à calibrer (hypothèse H1)
@@ -154,6 +159,18 @@ export const APPLAUSE = {
     /** Temps caractéristique de décroissance de l'envie (s). */
     desireDecay: 90, // choix du projet, à calibrer
     /** En dessous de cette envie (fraction du bruit du mode I), l'agent arrête d'applaudir. */
+    stopBelow: 0.35, // choix du projet, à calibrer
+  },
+  emergentH2: {
+    switchRate: 0.02, // choix du projet, à calibrer (exp:applause, étude d'ablation)
+    imitationGain: 2, // choix du projet, à calibrer (exp:applause, étude d'ablation)
+    imitationOf: "mode" as "synchronie" | "mode", // choix du projet : la synchronie perçue ne déclenche pas de cascade (exp:applause)
+    relaxWhenSatisfied: true, // choix du projet (exp:applause, étude d'ablation)
+    patience: 14, // choix du projet : durée du plateau du protocole, Néda et al. 2000 PRE section V (35 s − 21 s)
+    accelTime: 30, // choix du projet, inspiré de la rampe de la fig. 6 (35 à 65 s)
+    desireLo: 0.9, // choix du projet, à calibrer
+    desireHi: 1.1, // choix du projet, à calibrer
+    desireDecay: 120, // choix du projet, à calibrer
     stopBelow: 0.35, // choix du projet, à calibrer
   },
   /** Régime local avec délai du son (décision Q13). */
@@ -198,7 +215,14 @@ export const CROWD = {
     sigma: 0.3, // source: Helbing & Molnár 1995, section IV, p. 8 : « σ = 0.3m »
     U0: 10, // source: Helbing & Molnár 1995, section IV, p. 8 : « U0αB = 10 m² s−2 »
     R: 0.2, // source: Helbing & Molnár 1995, section IV, p. 8 : « R = 0.2m »
-    stepTime: 2, // source: Helbing & Molnár 1995, section IV, p. 8 : « ∆t = 2s » (portée du pas s = v ∆t)
+    /**
+     * Δt de l'ellipse (portée du pas s_β = v_β Δt). Le papier écrit « ∆t = 2s » (p. 8) mais décrit
+     * aussi s_β comme « of the order of the step width » (p. 5) : 2 s donnent 2,7 m, pas une enjambée.
+     * Avec 2 s, aucune file ne se forme dans notre simulation (exp:crowd) ; avec 0,5 s (s ≈ 0,67 m,
+     * une enjambée), les files apparaissent. Valeur retenue : 0,5 s, écart documenté.
+     */
+    stepTime: 0.5, // choix du projet : enjambée (Helbing & Molnár 1995, p. 5) ; le papier donne 2 s (p. 8), voir docs/RESULTATS.md
+    stepTimePaper: 2, // source: Helbing & Molnár 1995, section IV, p. 8 : « For ∆t in formula (4) we took ∆t = 2s »
     sightAngle: 200, // source: Helbing & Molnár 1995, section IV, p. 8 : « 2ϕ = 200° »
     outOfSight: 0.5, // source: Helbing & Molnár 1995, section IV, p. 8 : « an influence of c = 0.5 »
     width: 10, // source: Helbing & Molnár 1995, légende fig. 2 : « walkway that is 10m wide »
@@ -208,6 +232,6 @@ export const CROWD = {
     lanesIntercept: 0.59, // source: idem
     cutoff: 4, // choix du projet : au-delà de 4 m, V0·exp(-b/σ) < 10⁻⁵ m²/s²
     dt: 0.02, // choix du projet, à valider par le test de stabilité
-    laneRadius: 1.5, // choix du projet : rayon du voisinage pour l'indicateur de files
+    laneBand: 0.4, // choix du projet : demi-largeur de la bande latérale de l'indicateur de files (m)
   },
 } as const;

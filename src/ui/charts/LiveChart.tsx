@@ -41,6 +41,12 @@ export function axisStyle(): Partial<uPlot.Axis> {
   };
 }
 
+/** Nombre de décimales adapté à l'écart entre graduations. */
+export function decimalsFor(incr: number): number {
+  if (!Number.isFinite(incr) || incr <= 0) return 0;
+  return Math.max(0, Math.min(3, -Math.floor(Math.log10(incr) + 1e-9)));
+}
+
 export const frNumber = (v: number, digits = 1): string =>
   Number.isFinite(v) ? v.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits }) : "–";
 
@@ -71,7 +77,7 @@ export function LiveChart(props: LiveChartProps) {
       },
       axes: [
         { ...axisStyle(), size: 30, values: (_u, v) => v.map((x) => `${Math.round(x)} s`) },
-        { ...axisStyle(), size: 46, values: (_u, v) => v.map((x) => frNumber(x, Math.abs(x) < 2 && x % 1 !== 0 ? 1 : 0)) },
+        { ...axisStyle(), size: 46, values: (_u, v, _a, _s, incr) => v.map((x) => frNumber(x, decimalsFor(incr))) },
       ],
       series: [{}, ...p.series.map((s) => ({ stroke: s.color, width: s.width ?? 2, dash: s.dash, points: { show: false }, spanGaps: false }))],
     };
