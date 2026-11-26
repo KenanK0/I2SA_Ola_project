@@ -43,3 +43,36 @@ ou incohérent. Les valeurs de paramètres et leurs sources sont dans `src/sim/c
 6. **Silhouettes** : la hauteur levée suit les 5 états actifs (0,55 ; 0,9 ; 1 ; 0,9 ; 0,55). Rendu seulement.
 7. **Polices auto-hébergées** (`@fontsource`) pour que la démo fonctionne hors ligne.
 8. **Pas d'ESLint** : TypeScript strict et les tests couvrent l'essentiel ; une dépendance de moins.
+9. **Applaudissements, unité de temps** : la simulation tourne toujours dans l'unité du papier ; la démo
+   la rejoue λ = 2,2 fois plus vite. λ est lu sur la fig. 2e de Néda et al. (période ≈ 0,45 s avant la
+   synchronisation). Lors de la séance de questions, j'avais annoncé 0,3 s : la lecture de la figure donne 0,45 s.
+10. **Pas d'intégration des applaudissements** : dt = 0,02 s (Heun), validé par l'écart de q avec dt/2 (< 0,005).
+11. **Règles émergentes** : H1 (le brief) ne synchronise pas le stade. La variante retenue, H2, ajoute
+    trois ingrédients (imitation du mode des voisins, patience de 14 s, retour au rythme lent quand le bruit
+    suffit) ; chacun est justifié par l'étude d'ablation (`docs/RESULTATS.md`). Les valeurs de H2 sont des
+    choix du projet, pas des valeurs du papier.
+12. **Bascule en mode lent** : seuls les agents en mode rapide peuvent basculer ; un agent lent qui a
+    réaccéléré jusqu'au tempo du mode I redevient rapide.
+13. **Bruit perçu** : intensité constante par claquement (la formule « I0 = ω/ω » du PDF est illisible),
+    claquements par seconde et par spectateur, moyenne glissante de 3 s (temps du papier).
+14. **q affiché** : paramètre d'ordre des spectateurs seuls ; l'utilisateur (barre espace) et le meneur
+    agissent sur le couplage mais ne comptent pas dans q.
+15. **Meneur de tribune (Soirée)** : sur le stade entier, la première synchronie n'a pas le temps de se former
+    (fluctuations en 1/√N). Dans la Soirée, un meneur frappe le rythme lent à partir de 6 s avec le poids de
+    10 % de la foule, annoncé à l'écran et désactivable (« Sans meneur »). C'est un forçage extérieur, pas une
+    émergence.
+16. **Coursive** : Δt = 0,5 s (enjambée) au lieu des 2 s du papier, voir `docs/RESULTATS.md`.
+17. **Coursive, bords** : comme dans le papier, on entre aux deux bouts à une position latérale tirée au hasard.
+    Être repoussé en arrière au-delà d'un bout n'est pas compté comme une sortie.
+18. **Indicateur de files** : part des piétons de la même bande latérale (± 0,4 m) qui vont dans le même sens.
+    La part des voisins proches suggérée par le brief ne distinguait pas les files à faible densité.
+19. **Comptage des files** : profil sur 10 s, bandes de 0,5 m lissées sur 1,5 m, files d'au moins 1 m.
+    Ce comptage n'est pas discriminant (il retrouve la loi du papier même sans files) ; il est affiché, mais
+    la conclusion repose sur l'indicateur.
+20. **Vomitoire** : intégration d'Euler semi-implicite, dt = 0,002 s ; une personne est retirée 1,5 m après
+    la porte ; débit mesuré entre la 10e et la (n − 10)e sortie. La salle se vide puis se remplit à nouveau dans
+    la démo.
+21. **Soirée** : durées en mode automatique 9 s, 34 s, 60 s, 45 s ; graine fixe ; la vague part de la tribune
+    d'en face 1,2 s après le début de l'étape, avec 30 initiateurs dans un seul sens ; la sortie montre le
+    vomitoire avec 200 personnes pressées (2 m/s). L'arrivée est une animation de remplissage, sans modèle.
+22. **Écran d'ouverture** : l'application s'ouvre sur la Soirée, stade vide, caméra qui tourne lentement.

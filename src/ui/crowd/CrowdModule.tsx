@@ -41,7 +41,7 @@ export function CrowdPanel() {
         <section className="bloc">
           <h2>Réglages</h2>
           <Slider label="Largeur du couloir" value={s.corridorWidth} min={3} max={14} step={1} format={(v) => `${v} m`} onChange={(v) => setCrowd({ corridorWidth: v })}
-            hint={`Papier : ${fr(CROWD.corridor.lanesSlope * s.corridorWidth + CROWD.corridor.lanesIntercept, 1)} files attendues à 0,3 piéton/m².`} />
+            hint={`Papier : ${fr(CROWD.corridor.lanesSlope * s.corridorWidth + CROWD.corridor.lanesIntercept, 1)} files attendues à 0,3 piéton/m².`} />
           <Slider label="Densité" value={s.corridorDensity} min={0.1} max={1} step={0.05} format={(v) => `${fr(v)} /m²`} onChange={(v) => setCrowd({ corridorDensity: v })}
             hint={`${Math.round(s.corridorDensity * s.corridorWidth * CROWD.corridor.length)} piétons sur ${CROWD.corridor.length} m.`} />
         </section>
@@ -147,7 +147,7 @@ export function CrowdCharts({ scene: forced }: { scene?: "coursive" | "vomitoire
           source={col(1)}
           readout={() => ({
             value: String(crowd.series.last(1) || 0),
-            note: Number.isFinite(crowd.lastLeavingTime) ? `dernière évacuation : ${frNumber(crowd.lastLeavingTime, 0)} s` : "évacuation en cours",
+            note: Number.isFinite(crowd.lastLeavingTime) ? `dernière évacuation : ${frNumber(crowd.lastLeavingTime, 0)} s` : "évacuation en cours",
           })}
           yRange={(_a, max) => [0, Math.max(50, max * 1.1)]} />
         <FasterIsSlower v0Override={forced ? getEngine().crowd.sim.s.v0[0] : undefined} />
@@ -166,7 +166,7 @@ export function CrowdCharts({ scene: forced }: { scene?: "coursive" | "vomitoire
         source={col(1)}
         readout={() => {
           const W = crowd.sim.geom.corridorWidth;
-          return { value: frNumber(crowd.series.last(1), 0), note: `papier : ${frNumber(CROWD.corridor.lanesSlope * W + CROWD.corridor.lanesIntercept, 1)} pour ${W} m (fig. 3)` };
+          return { value: frNumber(crowd.series.last(1), 0), note: `moyenne sur 10 s ; papier : ${frNumber(CROWD.corridor.lanesSlope * W + CROWD.corridor.lanesIntercept, 1)} pour ${W} m (fig. 3)` };
         }}
         yRange={(_a, max) => [0, Math.max(8, max + 2)]} />
       <LiveChart key="debitc" title="Débit" unit="pers./s/m" window={90}

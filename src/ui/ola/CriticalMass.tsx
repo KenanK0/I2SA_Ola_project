@@ -68,7 +68,7 @@ export function CriticalMass() {
 
   return (
     <div className="voile" role="dialog" aria-label="Masse critique">
-      <div>
+      <div className="voile-principal">
         <h2>Masse critique</h2>
         <p>
           Probabilité qu’un groupe de N spectateurs déclenche une vague, pour plusieurs seuils moyens c.
