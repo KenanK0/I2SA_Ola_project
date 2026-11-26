@@ -225,3 +225,59 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .tableau th { text-align: left; font-weight: 500; color: var(--brume); padding: 4px 0; border-bottom: 1px solid var(--trait); }
 .tableau td { padding: 4px 0; border-bottom: 1px solid var(--trait-doux); }
 .tableau td:last-child, .tableau th:last-child { text-align: right; }
+
+/* ------------------------------------------------------------------ soirée */
+.graphes-soiree { display: grid; grid-template-columns: 1fr; grid-template-rows: 58px 1fr; }
+.graphes-rangee { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 0; border-top: 1px solid var(--trait-doux); }
+.graphes-rangee > .graphe-vide { grid-column: 1 / -1; }
+.graphe-vide { justify-content: center; font-family: var(--f-ui); color: var(--brume); font-size: var(--t-moyen); padding-left: 18px; }
+.graphe-vide p { margin: 0; }
+
+.frise { list-style: none; margin: 0; padding: 0 var(--gouttiere); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: stretch; }
+.frise li { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.frise button {
+  display: flex; align-items: baseline; gap: 10px; background: none; border: none; padding: 0; cursor: pointer;
+  font-family: var(--f-ui); color: var(--brume-sombre); text-align: left;
+}
+.frise .frise-num { font-size: var(--t-moyen); font-weight: 600; font-variant-numeric: tabular-nums; }
+.frise .frise-nom { font-size: var(--t-moyen); font-weight: 500; }
+.frise li.passee button { color: var(--brume); }
+.frise li.actuelle button { color: var(--craie); }
+.frise-barre { height: 3px; background: var(--trait-doux); border-radius: 2px; overflow: hidden; }
+.frise li.passee .frise-barre { background: var(--brume-sombre); }
+.frise-barre > div { height: 100%; background: var(--craie); transform-origin: left center; transform: scaleX(0); }
+
+.etape-numero { font-family: var(--f-ui); color: var(--brume); font-size: var(--t-base); }
+.panneau h2.etape-titre { font-size: 34px; font-weight: 700; line-height: 1.05; margin: 2px 0 12px; letter-spacing: -0.005em; }
+.panneau p.etape-texte { font-size: var(--t-base); color: var(--craie); line-height: 1.5; }
+.panneau p.etape-regard { font-size: var(--t-base); color: var(--brume); border-left: 2px solid var(--trait); padding-left: 12px; }
+.panneau p.etape-note { font-size: var(--t-petit); color: var(--a-lent); }
+.panneau .choix + .choix { margin-top: 10px; }
+.touches { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 6px; font-family: var(--f-texte); font-size: var(--t-petit); color: var(--brume); }
+kbd {
+  font-family: var(--f-ui); font-size: 0.92em; color: var(--craie);
+  border: 1px solid var(--trait); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: var(--beton-haut);
+}
+
+.fondu { position: absolute; inset: 0; background: var(--nuit); pointer-events: none; animation: fondu 0.9s ease-out forwards; }
+@keyframes fondu { from { opacity: 1; } to { opacity: 0; } }
+
+.ouverture {
+  position: absolute; left: 0; right: 0; bottom: 0; top: 0;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 0 40px 44px; pointer-events: none;
+  background: linear-gradient(to top, rgba(13, 20, 29, 0.92) 0%, rgba(13, 20, 29, 0.55) 38%, rgba(13, 20, 29, 0) 70%);
+}
+.ouverture h1 {
+  font-family: var(--f-ui); font-weight: 700; font-size: clamp(72px, 9vw, 132px); line-height: 0.88;
+  letter-spacing: -0.02em; margin: 0 0 14px;
+}
+.ouverture p { font-family: var(--f-ui); font-size: 24px; color: var(--brume); margin: 0 0 22px; max-width: 34ch; line-height: 1.25; }
+.ouverture .action-forte {
+  pointer-events: auto; width: auto; align-self: flex-start; padding: 12px 22px;
+  font-family: var(--f-ui); font-size: 20px; font-weight: 600;
+  background: var(--craie); color: var(--nuit); border-color: var(--craie);
+}
+.ouverture .action-forte:hover { background: #fff; }
+.ouverture p.ouverture-aide { font-size: var(--t-base); margin: 12px 0 0; }
+.choix button:disabled { color: var(--brume-sombre); cursor: default; }

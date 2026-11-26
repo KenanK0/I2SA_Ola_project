@@ -134,3 +134,61 @@ permettent de voir le premier épisode.
 Sur le stade (64 secteurs, délai d/343 m/s, atténuation 1/(1 + (d/15 m)²)), la synchronie globale est
 plus faible qu'en champ moyen : 0,13 contre 0,26 pour le protocole, 0,58 contre 0,77 pour H2
 (`data/applause_local.csv`).
+
+## 3. La sortie
+
+### Vomitoire : porte étroite (Helbing, Farkas, Vicsek 2000)
+
+Salle de 15 × 15 m, 200 personnes, porte de 1 m, 3 graines (`data/crowd_debit_vitesse.csv`) :
+
+| Vitesse désirée v0 (m/s) | 0,6 | 0,8 | 1 | 1,2 | 1,5 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|---|---|---|
+| Débit (personnes/s) | 0,64 | 0,88 | 1,11 | 1,28 | 1,37 | 1,43 | 1,26 | 1,06 | 1,08 |
+| Évacuation des 200 personnes (s) | plus de 600 | 327 | 212 | 182 | 163 | 152 | 165 | 188 | 193 |
+
+- **Référence du papier** : 0,73 personne/s pour une porte effective de 1 m à v0 ≈ 0,8 m/s. Nous mesurons
+  0,88 personne/s, soit 20 % de plus. Le papier ne précise pas comment la « largeur effective » est définie.
+- **« Plus vite, c'est plus lent »** : le débit croît jusqu'à v0 ≈ 2 m/s puis baisse (1,06 à 4 m/s),
+  comme dans la fig. 1c,d du papier, où l'optimum se situe vers 1,5 m/s. L'effet est beaucoup plus net
+  pour une porte de 0,8 m : 0,69 personne/s à 0,8 m/s, mais 0,45 à 5 m/s.
+- Le débit croît plus vite que la largeur de la porte (`data/crowd_debit_porte.csv`) : à 0,8 m/s,
+  0,88 personne/s pour 1 m et 2,82 pour 2 m.
+
+Dans la vue, la teinte d'une personne s'éclaircit avec la force de contact qu'elle subit
+(termes k·g(r_ij − d_ij) des éq. (2) et (3)) : on voit les arches qui bouchent la porte.
+
+### Coursive : files à contresens (Helbing et Molnár 1995)
+
+**Écart avec le papier sur Δt.** Le papier donne Δt = 2 s (p. 8) dans la portée du pas s_β = v_β Δt
+de l'ellipse d'évitement, mais décrit aussi s_β comme « de l'ordre d'une enjambée » (p. 5). Avec 2 s
+(2,7 m), notre simulation ne forme pas de files ; avec 0,5 s (0,67 m, une enjambée), elle en forme.
+Valeur retenue : 0,5 s.
+
+Indicateur de files (choix du projet) : part des piétons de la même bande latérale (écart en travers
+inférieur à 0,4 m) qui vont dans le même sens. 0,5 pour un mélange au hasard, 1 pour des files parfaites.
+
+| Largeur (m), 0,3 piéton/m² | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|
+| Indicateur, Δt = 0,5 s (retenu) | 0,58 | 0,58 | 0,60 | 0,62 | 0,64 |
+| Indicateur, Δt = 2 s (papier) | 0,49 | 0,49 | 0,50 | 0,50 | 0,51 |
+| Files comptées, Δt = 0,5 s | 2,1 | 2,9 | 3,7 | 5,3 | 5,8 |
+| Files comptées, Δt = 2 s | 2,1 | 2,8 | 3,5 | 4,1 | 4,6 |
+| Papier, N(W) = 0,36 W + 0,59 | 2,0 | 2,8 | 3,5 | 4,2 | 4,9 |
+
+**Le nombre de files ne valide rien à lui seul.** Notre comptage (profil latéral moyenné sur 10 s,
+bandes de 0,5 m lissées sur 1,5 m, files d'au moins 1 m) retrouve la loi du papier, mais il la
+retrouve aussi avec Δt = 2 s, où l'indicateur montre un mélange au hasard. Ce comptage mesure surtout
+la largeur des fluctuations ; c'est l'indicateur de files qui prouve la ségrégation. La loi linéaire
+N(W) du papier pourrait souffrir du même biais : sa méthode de comptage n'est pas décrite.
+
+Indicateur selon la densité (couloir de 10 m, `data/crowd_files_densite.csv`) :
+
+| Densité (piétons/m²) | 0,1 | 0,2 | 0,3 | 0,5 | 0,7 | 0,9 |
+|---|---|---|---|---|---|---|
+| Indicateur de files | 0,71 | 0,63 | 0,62 | 0,57 | 0,54 | 0,52 |
+| Débit (piétons/s par mètre) | 0,13 | 0,27 | 0,39 | 0,65 | 0,86 | 1,04 |
+
+**Écart avec le papier.** Le papier observe des files « au-dessus d'une densité critique » (légende
+de la fig. 2). Chez nous, la ségrégation est la plus nette à faible densité et s'affaiblit quand la
+densité augmente. Une cause possible : l'entrée au hasard aux deux bouts du couloir (comme dans le papier)
+réinjecte du désordre d'autant plus vite que le débit est grand.

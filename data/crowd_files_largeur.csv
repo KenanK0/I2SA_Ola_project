@@ -1,0 +1,19 @@
+# modele_porte=Helbing, Farkas, Vicsek 2000 (cond-mat/0009448), éq. (1) à (3)
+# modele_couloir=Helbing et Molnár 1995 (cond-mat/9805244), éq. (2) à (6)
+# densite=0.3
+# longueur_m=50
+# duree_s=240
+# mesure=moyenne sur la 2e moitié, toutes les 10 s
+# comptage=profil sur 10 s, bandes de 0,5 m lissées sur 1,5 m, files d'au moins 1 m
+# graines=1,2
+largeur_m,dt_ellipse_s,files,files_papier,indicateur_files
+4,0.500000,2.08333,2.03000,0.578202
+4,2,2.12500,2.03000,0.488776
+6,0.500000,2.91667,2.75000,0.577763
+6,2,2.75000,2.75000,0.492001
+8,0.500000,3.66667,3.47000,0.597915
+8,2,3.45833,3.47000,0.498113
+10,0.500000,5.33333,4.19000,0.617185
+10,2,4.12500,4.19000,0.498639
+12,0.500000,5.79167,4.91000,0.637261
+12,2,4.62500,4.91000,0.508019

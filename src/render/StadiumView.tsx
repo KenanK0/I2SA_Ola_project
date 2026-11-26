@@ -3,31 +3,24 @@
  * Vue 3D du stade : gradins, terrain, spectateurs instanciés, rotation à la souris.
  * Le moteur est avancé ici, une fois par image, avant la peinture des spectateurs.
  */
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { getEngine } from "@/ui/engine";
-import { fpsMeter } from "@/ui/fps";
 import { useUi } from "@/ui/store";
 import { Bowl } from "./Bowl";
+import { EngineDriver } from "./EngineDriver";
 import { Spectators, type Painter } from "./Spectators";
 
 const FOG = "#0d141d";
 
-function EngineDriver() {
-  const engine = getEngine();
-  useFrame((_, delta) => {
-    engine.advance(delta);
-    fpsMeter.frame(delta, engine.simMs);
-  }, -1);
-  return null;
-}
-
 export function StadiumView({ painter, onSeatClick }: { painter: () => Painter | null; onSeatClick?: (seat: number) => void }) {
   const engine = getEngine();
   const rows = useUi((s) => s.ola.rows);
+  // pendant l'arrivée de la soirée, la caméra tourne lentement autour du stade
+  const arriving = useUi((s) => s.tab === "soiree" && s.soiree.stage === 0);
   // relire la disposition quand le nombre de rangées change
   const layout = useMemo(() => engine.model.layout, [engine, rows]); // eslint-disable-line react-hooks/exhaustive-deps
   const fogColor = useMemo(() => new THREE.Color(FOG).convertSRGBToLinear(), []);
@@ -60,6 +53,8 @@ export function StadiumView({ painter, onSeatClick }: { painter: () => Painter |
         minDistance={30}
         maxDistance={420}
         maxPolarAngle={Math.PI * 0.47}
+        autoRotate={arriving}
+        autoRotateSpeed={0.6}
       />
       <EffectComposer multisampling={4}>
         <Bloom mipmapBlur luminanceThreshold={0.55} luminanceSmoothing={0.2} intensity={0.85} />

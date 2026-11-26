@@ -38,6 +38,13 @@ export interface CrowdSettings {
   corridorDensity: number;
 }
 
+export interface SoireeSettings {
+  stage: number;
+  auto: boolean;
+  started: boolean;
+  leader: boolean;
+}
+
 export interface UiState {
   tab: Tab;
   playing: boolean;
@@ -48,11 +55,12 @@ export interface UiState {
   ola: OlaSettings;
   applause: ApplauseSettings;
   crowd: CrowdSettings;
+  soiree: SoireeSettings;
   showCriticalMass: boolean;
 }
 
 const initial: UiState = {
-  tab: "ola",
+  tab: "soiree",
   playing: true,
   speed: 1,
   seed: 2026,
@@ -83,6 +91,7 @@ const initial: UiState = {
     corridorWidth: CROWD.corridor.width,
     corridorDensity: CROWD.corridor.density,
   },
+  soiree: { stage: 0, auto: false, started: false, leader: true },
   showCriticalMass: false,
 };
 
@@ -107,6 +116,10 @@ export function setApplause(p: Partial<ApplauseSettings>): void {
 }
 export function setCrowd(p: Partial<CrowdSettings>): void {
   setState((s) => ({ crowd: { ...s.crowd, ...p } }));
+}
+
+export function setSoiree(p: Partial<SoireeSettings>): void {
+  setState((s) => ({ soiree: { ...s.soiree, ...p } }));
 }
 
 export function requestReset(): void {

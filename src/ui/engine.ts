@@ -4,9 +4,11 @@
  */
 import { applauseAudio } from "@/audio/applauseAudio";
 import { ApplauseController } from "./controllers/applauseController";
+import { CrowdController } from "./controllers/crowdController";
+import { SoireeController, STAGES } from "./controllers/soireeController";
 import { OlaController } from "./controllers/olaController";
 import { StadiumModel } from "./controllers/stadiumModel";
-import { getState, subscribe, type UiState } from "./store";
+import { getState, setSoiree, subscribe, type UiState } from "./store";
 
 export interface SimModule {
   readonly dt: number;
@@ -20,6 +22,8 @@ export class Engine {
   model: StadiumModel;
   ola: OlaController;
   applause: ApplauseController;
+  crowd: CrowdController;
+  soiree: SoireeController;
   private acc = 0;
   private last: UiState;
   /** Temps de calcul de la simulation sur la dernière image (ms). */
@@ -32,6 +36,10 @@ export class Engine {
     this.model = new StadiumModel(s.ola.rows);
     this.ola = new OlaController(this.model, s.ola, s.seed);
     this.applause = new ApplauseController(this.model, s.applause, s.seed);
+    this.crowd = new CrowdController(s.crowd, s.seed);
+    this.soiree = new SoireeController(this.model, this.ola, this.applause, this.crowd, s.seed);
+    this.soiree.leader = s.soiree.leader;
+    if (s.tab === "soiree") this.soiree.enter(s.soiree.stage, s.seed);
     applauseAudio.setVolume(s.applause.volume, s.applause.muted);
     subscribe(() => this.sync());
   }
@@ -49,7 +57,13 @@ export class Engine {
       this.applause.apply(s.applause, s.seed);
       applauseAudio.setVolume(s.applause.volume, s.applause.muted);
     }
+    if (s.crowd !== p.crowd || s.seed !== p.seed) this.crowd.apply(s.crowd, s.seed);
     if (s.tab !== p.tab || s.playing !== p.playing) applauseAudio.silence();
+    this.soiree.leader = s.soiree.leader;
+    if (s.tab === "soiree" && (s.soiree.stage !== p.soiree.stage || s.tab !== p.tab || s.seed !== p.seed)) {
+      this.acc = 0;
+      this.soiree.enter(s.soiree.stage, s.seed);
+    }
     if (s.resetToken !== p.resetToken) this.resetActive(s);
     if (s.tab !== p.tab) this.acc = 0;
     this.layoutSeen = this.model.version;
@@ -59,8 +73,10 @@ export class Engine {
 
   private resetActive(s: UiState): void {
     this.acc = 0;
-    if (s.tab === "ola" || s.tab === "soiree") this.ola.reset(s.seed);
-    if (s.tab === "applause" || s.tab === "soiree") this.applause.reset(s.seed);
+    if (s.tab === "ola") this.ola.reset(s.seed);
+    if (s.tab === "applause") this.applause.reset(s.seed);
+    if (s.tab === "crowd") this.crowd.reset(s.seed);
+    if (s.tab === "soiree") this.soiree.enter(s.soiree.stage, s.seed);
   }
 
   /** Simulation pilotée par l'onglet courant. */
@@ -68,11 +84,18 @@ export class Engine {
     const tab = getState().tab;
     if (tab === "ola") return this.ola;
     if (tab === "applause") return this.applause;
+    if (tab === "crowd") return this.crowd;
+    if (tab === "soiree") return this.soiree.module();
     return null;
   }
 
   advance(realDt: number): void {
     const s = getState();
+    if (s.tab === "soiree") {
+      if (!s.soiree.started || !s.playing) return;
+      const next = this.soiree.tick(Math.min(realDt, 0.1) * s.speed, s.soiree.auto);
+      if (next) setSoiree({ stage: Math.min(STAGES.length - 1, s.soiree.stage + 1) });
+    }
     const mod = this.activeModule();
     if (!mod || !s.playing) return;
     const t0 = performance.now();
@@ -92,8 +115,15 @@ export class Engine {
   }
 
   /** Ce que peint la vue 3D : la ola ou les applaudissements. */
-  painter(): OlaController | ApplauseController {
-    return getState().tab === "applause" ? this.applause : this.ola;
+  painter(): { paint: OlaController["paint"] } {
+    const s = getState();
+    if (s.tab === "applause") return this.applause;
+    if (s.tab === "soiree") {
+      const id = this.soiree.current.id;
+      if (id === "applaudissements") return this.applause;
+      if (id === "arrivee") return { paint: (buf) => this.soiree.paintArrival(buf) };
+    }
+    return this.ola;
   }
 
   /** Fraction du pas suivant déjà écoulée, pour l'interpolation visuelle. */

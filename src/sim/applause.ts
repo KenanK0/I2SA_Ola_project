@@ -252,6 +252,9 @@ export class ApplauseSim {
     return 1;
   }
 
+  /** Paramètre d'ordre des spectateurs seuls (sans l'utilisateur ni le meneur). */
+  private crowdOrder = { re: 0, im: 0 };
+
   private meanField(cosA: Float64Array, sinA: Float64Array): { re: number; im: number; count: number } {
     let re = 0, im = 0, count = 0;
     for (let k = 0; k < this.n; k++) {
@@ -260,6 +263,8 @@ export class ApplauseSim {
       im += sinA[k];
       count++;
     }
+    this.crowdOrder.re = count > 0 ? re / count : 0;
+    this.crowdOrder.im = count > 0 ? im / count : 0;
     const u = this.userTerm();
     if (u.w > 0 && count > 0) {
       const wN = u.w * count;
@@ -292,8 +297,8 @@ export class ApplauseSim {
     if (!this.local || p.regime === "champMoyen") {
       // Heun : prédiction avec le champ moyen courant, correction avec le champ prédit.
       const z0 = this.meanField(this.cosP, this.sinP);
-      this.q = Math.hypot(z0.re, z0.im);
-      this.psi = Math.atan2(z0.im, z0.re);
+      this.q = Math.hypot(this.crowdOrder.re, this.crowdOrder.im);
+      this.psi = Math.atan2(this.crowdOrder.im, this.crowdOrder.re);
       const cosB = this.cosPred ?? (this.cosPred = new Float64Array(n));
       const sinB = this.sinPred ?? (this.sinPred = new Float64Array(n));
       for (let k = 0; k < n; k++) {
@@ -524,10 +529,10 @@ export class ApplauseSim {
     return { meanFreq: c ? s / c / (2 * Math.PI) : 0, slowShare: c ? slow / c : 0, clapping: c };
   }
 
-  /** Paramètre d'ordre instantané (recalculé sur l'état courant). */
+  /** Paramètre d'ordre instantané des spectateurs (recalculé sur l'état courant). */
   orderParameter(): number {
-    const z = this.meanField(this.cosP, this.sinP);
-    return Math.hypot(z.re, z.im);
+    this.meanField(this.cosP, this.sinP);
+    return Math.hypot(this.crowdOrder.re, this.crowdOrder.im);
   }
 }
 

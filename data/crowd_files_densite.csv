@@ -1,0 +1,13 @@
+# modele_porte=Helbing, Farkas, Vicsek 2000 (cond-mat/0009448), éq. (1) à (3)
+# modele_couloir=Helbing et Molnár 1995 (cond-mat/9805244), éq. (2) à (6)
+# largeur_m=10
+# dt_ellipse_s=0.5
+# bande_indicateur_m=0.4
+# graines=1,2
+densite_par_m2,indicateur_files,files,debit_pers_s_m
+0.100000,0.708586,4.70833,0.132917
+0.200000,0.629804,4.83333,0.268750
+0.300000,0.617185,5.33333,0.393750
+0.500000,0.574942,4.87500,0.650000
+0.700000,0.540352,4.37500,0.863750
+0.900000,0.523594,3.83333,1.04042

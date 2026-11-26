@@ -26,7 +26,7 @@ export function CriticalMass() {
     fetch("data/ola.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(setData)
-      .catch(() => setError("Résultats introuvables : lancez npm run exp:ola pour les produire."));
+      .catch(() => setError("Résultats introuvables : lancez npm run exp:ola pour les produire."));
   }, []);
 
   const shown = data
@@ -75,7 +75,7 @@ export function CriticalMass() {
           Tribune de 80 rangées comme dans Farkas et al. 2002 (fig. 1c), {data?.trials ?? 128} essais par point ;
           une vague réussit si son front atteint {data?.successDistance ?? 100} sièges du groupe. Le passage de 0 à 1 est brutal : c’est la masse critique.
         </p>
-        <div className="voile-trace" ref={host}>{error ? <p>{error}</p> : null}</div>
+        <div className="voile-trace" ref={host}>{error ? <p>{error}</p> : null}</div>
       </div>
       <div className="voile-cote">
         <button className="bouton-icone fermer" onClick={() => setState({ showCriticalMass: false })} aria-label="Fermer">×</button>

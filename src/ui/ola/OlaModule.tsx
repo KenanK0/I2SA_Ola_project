@@ -8,7 +8,7 @@ import { LiveChart, frNumber } from "../charts/LiveChart";
 import { Choice, Legend, Slider, fr } from "../controls";
 import { getEngine } from "../engine";
 import { AGENT_COLORS, UI_COLORS } from "../palette";
-import { setOla, setState, useUi } from "../store";
+import { getState, setOla, setState, useUi } from "../store";
 
 /** Siège de départ par défaut : tribune d'en face (vue de la caméra), à mi-hauteur. */
 export function defaultTriggerSeat(): number {
@@ -32,7 +32,7 @@ export function OlaPanel() {
         <h2>Lancer une vague</h2>
         <p>Cliquez sur une tribune : les N spectateurs les plus proches se lèvent ensemble.</p>
         <Slider label="Initiateurs N" value={s.triggerN} min={1} max={120} step={1} onChange={(v) => setOla({ triggerN: v })}
-          hint="Masse critique mesurée sur ce stade : N ≈ 10 (exp:ola)." />
+          hint="Masse critique mesurée sur ce stade : N ≈ 10 (exp:ola)." />
         <Choice label="Départ" value={s.oneWay ? "un" : "libre"} onChange={(v) => setOla({ oneWay: v === "un" })}
           options={[{ value: "un", label: "Dans un seul sens" }, { value: "libre", label: "Libre" }]} />
         <Choice label="Côté amont" value={s.direction} onChange={(v) => setOla({ direction: v })}
@@ -42,9 +42,9 @@ export function OlaPanel() {
       <section className="bloc">
         <h2>Modèle</h2>
         <Slider label="Seuil moyen c" value={s.c} min={0.15} max={0.4} step={0.01} format={(v) => fr(v)} onChange={(v) => setOla({ c: v })}
-          hint="Farkas et al. 2002 : c = 0,25." />
+          hint="Farkas et al. 2002 : c = 0,25." />
         <Slider label="Dispersion des seuils Δc" value={s.deltaC} min={0} max={0.1} step={0.01} format={(v) => fr(v)} onChange={(v) => setOla({ deltaC: v })}
-          hint="Seuils tirés dans [c − Δc, c + Δc]. Papier : 0,05." />
+          hint="Seuils tirés dans [c − Δc, c + Δc]. Papier : 0,05." />
         <Choice label="Rayon d’interaction R" value={s.reading} onChange={(v) => setOla({ reading: v })}
           options={[{ value: "B", label: "5 sièges (3 m)" }, { value: "A", label: "3 sièges" }]} />
         <Slider label="Rangées" value={s.rows} min={6} max={70} step={1} onChange={(v) => setOla({ rows: v })}
@@ -64,7 +64,7 @@ export function OlaPanel() {
 }
 
 const STATUS_FR: Record<string, string> = {
-  aucune: "Aucune vague : cliquez sur une tribune",
+  aucune: "Aucune vague : cliquez sur une tribune",
   "en cours": "Vague en cours",
   morte: "La vague s’est éteinte",
   "tour complet": "Tour complet",
@@ -88,7 +88,7 @@ export function OlaCharts() {
         window={40}
         series={[{ label: "mesurée", color: UI_COLORS.craie }, { label: "cible", color: UI_COLORS.brume, width: 1, dash: [5, 5] }]}
         source={() => { const s = src([0])(); return { version: s.version, data: [...s.data, target(20)()] }; }}
-        readout={() => ({ value: frNumber(ola.series.last(0)), note: "cible : 20 sièges/s (12 m/s), Farkas 2002" })}
+        readout={() => ({ value: frNumber(ola.series.last(0)), note: "cible : 20 sièges/s (12 m/s), Farkas 2002" })}
         yRange={[0, 40]}
       />
       <LiveChart
@@ -97,7 +97,7 @@ export function OlaCharts() {
         window={40}
         series={[{ label: "mesurée", color: UI_COLORS.craie }, { label: "cible", color: UI_COLORS.brume, width: 1, dash: [5, 5] }]}
         source={() => { const s = src([1])(); return { version: s.version, data: [...s.data, target(15)()] }; }}
-        readout={() => ({ value: frNumber(ola.series.last(1)), note: "cible : environ 15 sièges (6 à 12 m)" })}
+        readout={() => ({ value: frNumber(ola.series.last(1)), note: "cible : environ 15 sièges (6 à 12 m)" })}
         yRange={[0, 30]}
       />
       <LiveChart
@@ -110,6 +110,7 @@ export function OlaCharts() {
           const snap = ola.snapshot;
           const status = snap?.status ?? "aucune";
           let note = STATUS_FR[status];
+          if (status === "aucune" && getState().tab === "soiree") note = "La vague part dans un instant";
           if (status === "tour complet" && snap) note = `Tour complet (${snap.laps})`;
           if (snap && snap.waves > 1) note += `, ${snap.waves} vagues`;
           return { value: (ola.series.last(2) || 0).toLocaleString("fr-FR"), note };
