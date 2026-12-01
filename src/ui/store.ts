@@ -1,98 +1,75 @@
 /**
- * État de l'interface (onglet, lecture, vitesse, graine, paramètres des modules).
+ * État de l'interface : lecture, vitesse, graine, caméra, réglages de la foule.
  * Petit magasin externe lu avec useSyncExternalStore : l'état React ne change que lorsqu'un
  * réglage change, jamais à chaque image.
  */
 import { useSyncExternalStore } from "react";
-import { APPLAUSE, CROWD, OLA, STADIUM } from "@/sim/config";
+import { OLA, REAL } from "@/sim/config";
 
-export type Tab = "ola" | "applause" | "crowd" | "soiree";
+export type CameraMode = "ensemble" | "tribune";
 
 export interface OlaSettings {
+  /** Bloc de tribune (lancement réaliste) ou petit groupe compact (protocole du papier). */
+  launch: "bloc" | "groupe";
+  blockWidth: number;
   triggerN: number;
-  oneWay: boolean;
   direction: 1 | -1;
   c: number;
   deltaC: number;
-  reading: "A" | "B";
-  rows: number;
-}
-
-export interface ApplauseSettings {
-  regime: "champMoyen" | "local";
-  /** h2 : règles émergentes retenues ; h1 : hypothèse du brief telle quelle ; protocole : papier. */
-  scenario: "h2" | "h1" | "protocole";
-  K: number;
-  dispersionRatio: number;
-  userWeight: number;
-  volume: number;
-  muted: boolean;
-}
-
-export interface CrowdSettings {
-  scene: "coursive" | "vomitoire";
-  doorWidth: number;
-  desiredSpeed: number;
-  count: number;
-  corridorWidth: number;
-  corridorDensity: number;
-}
-
-export interface SoireeSettings {
-  stage: number;
-  auto: boolean;
-  started: boolean;
-  leader: boolean;
+  /** Perception tournée vers le côté (voisinage elliptique) ou voisinage circulaire du papier. */
+  perception: "laterale" | "papier";
+  participation: number;
+  fatigue: boolean;
 }
 
 export interface UiState {
-  tab: Tab;
   playing: boolean;
   speed: 1 | 2 | 4;
   seed: number;
   /** Incrémenté à chaque réinitialisation demandée. */
   resetToken: number;
-  ola: OlaSettings;
-  applause: ApplauseSettings;
-  crowd: CrowdSettings;
-  soiree: SoireeSettings;
+  camera: CameraMode;
+  /** Siège de la caméra « dans la tribune » (-1 : place par défaut). */
+  tribuneSeat: number;
+  /** Prochain clic sur les gradins : choisir sa place au lieu de lancer une vague. */
+  pickingSeat: boolean;
+  /** Couleurs des états du modèle au lieu des vêtements. */
+  showStates: boolean;
+  panelOpen: boolean;
+  panelTab: "foule" | "mesures";
   showCriticalMass: boolean;
+  /** Compte à rebours affiché (3, 2, 1, 0 = « debout »), null hors lancement. */
+  countdown: number | null;
+  /** Préparation des voisinages en cours (quelques secondes). */
+  preparing: boolean;
+  ola: OlaSettings;
 }
 
 const initial: UiState = {
-  tab: "soiree",
   playing: true,
   speed: 1,
   seed: 2026,
   resetToken: 0,
+  camera: "ensemble",
+  tribuneSeat: -1,
+  pickingSeat: false,
+  showStates: false,
+  panelOpen: true,
+  panelTab: "foule",
+  showCriticalMass: false,
+  countdown: null,
+  preparing: true,
   ola: {
+    launch: "bloc",
+    blockWidth: REAL.blockWidth,
     triggerN: OLA.triggerN,
-    oneWay: true,
     direction: 1,
     c: OLA.c,
     deltaC: OLA.deltaC,
-    reading: OLA.radiusReading,
-    rows: STADIUM.rows,
+    perception: "laterale",
+    participation: REAL.participation,
+    fatigue: true,
   },
-  applause: {
-    regime: "champMoyen",
-    scenario: "h2",
-    K: APPLAUSE.K,
-    dispersionRatio: APPLAUSE.dispersionRatio,
-    userWeight: APPLAUSE.userWeight,
-    volume: 0.8,
-    muted: false,
-  },
-  crowd: {
-    scene: "coursive",
-    doorWidth: CROWD.door.doorWidth,
-    desiredSpeed: CROWD.door.desiredSpeed,
-    count: CROWD.door.count,
-    corridorWidth: CROWD.corridor.width,
-    corridorDensity: CROWD.corridor.density,
-  },
-  soiree: { stage: 0, auto: false, started: false, leader: true },
-  showCriticalMass: false,
 };
 
 let state: UiState = initial;
@@ -110,16 +87,6 @@ export function setState(patch: Partial<UiState> | ((s: UiState) => Partial<UiSt
 
 export function setOla(p: Partial<OlaSettings>): void {
   setState((s) => ({ ola: { ...s.ola, ...p } }));
-}
-export function setApplause(p: Partial<ApplauseSettings>): void {
-  setState((s) => ({ applause: { ...s.applause, ...p } }));
-}
-export function setCrowd(p: Partial<CrowdSettings>): void {
-  setState((s) => ({ crowd: { ...s.crowd, ...p } }));
-}
-
-export function setSoiree(p: Partial<SoireeSettings>): void {
-  setState((s) => ({ soiree: { ...s.soiree, ...p } }));
 }
 
 export function requestReset(): void {

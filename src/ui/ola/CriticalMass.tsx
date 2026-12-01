@@ -7,19 +7,22 @@
 import { useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import { axisStyle, frNumber } from "../charts/LiveChart";
-import { Choice } from "../controls";
 import { UI_COLORS } from "../palette";
 import { setState } from "../store";
 
-interface Series { layout: "tribune" | "stade"; reading: "A" | "B"; R: number; c: number; depart: string; N: number[]; P: number[]; N50: number }
+interface Series { layout: "tribune" | "stade"; reading: "A" | "B"; R: number; c: number; depart: string; perception?: "papier" | "laterale"; N: number[]; P: number[]; N50: number }
 interface OlaData { trials: number; successDistance: number; series: Series[]; generatedBy: string }
 
 const GREYS = ["#f2f5f8", "#cdd6de", "#a8b5c2", "#8494a5", "#647487", "#4a5a6c"];
 
+function colorOf(s: Series, k: number): string {
+  if (s.layout === "tribune") return GREYS[k % GREYS.length];
+  return s.perception === "laterale" ? UI_COLORS.vague : UI_COLORS.craie;
+}
+
 export function CriticalMass() {
   const [data, setData] = useState<OlaData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [reading, setReading] = useState<"A" | "B">("B");
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,8 +34,8 @@ export function CriticalMass() {
 
   const shown = data
     ? [
-        ...data.series.filter((s) => s.layout === "tribune" && s.reading === reading && s.depart === "libre"),
-        ...data.series.filter((s) => s.layout === "stade" && s.reading === reading && s.depart === "libre"),
+        ...data.series.filter((s) => s.layout === "tribune" && s.reading === "B" && s.depart === "libre"),
+        ...data.series.filter((s) => s.layout === "stade" && s.reading === "B" && s.depart === "libre"),
       ]
     : [];
 
@@ -53,9 +56,9 @@ export function CriticalMass() {
       series: [
         {},
         ...shown.map((s, k) => ({
-          stroke: s.layout === "stade" ? UI_COLORS.craie : GREYS[k % GREYS.length],
+          stroke: colorOf(s, k),
           width: s.layout === "stade" ? 3 : 1.6,
-          dash: s.layout === "stade" ? [7, 4] : undefined,
+          dash: s.layout === "stade" && s.perception !== "laterale" ? [7, 4] : undefined,
           points: { show: false },
         })),
       ],
@@ -64,7 +67,7 @@ export function CriticalMass() {
     const ro = new ResizeObserver(() => plot.setSize({ width: el.clientWidth, height: el.clientHeight }));
     ro.observe(el);
     return () => { ro.disconnect(); plot.destroy(); };
-  }, [data, reading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="voile" role="dialog" aria-label="Masse critique">
@@ -74,20 +77,21 @@ export function CriticalMass() {
           Probabilité qu’un groupe de N spectateurs déclenche une vague, pour plusieurs seuils moyens c.
           Tribune de 80 rangées comme dans Farkas et al. 2002 (fig. 1c), {data?.trials ?? 128} essais par point ;
           une vague réussit si son front atteint {data?.successDistance ?? 100} sièges du groupe. Le passage de 0 à 1 est brutal : c’est la masse critique.
+          Sur notre stade, en pointillés avec la perception du papier, en ambre avec la perception tournée vers la vague (participation de 95 %) :
+          chacun voit plus de voisins assis, il faut donc un groupe plus grand.
         </p>
         <div className="voile-trace" ref={host}>{error ? <p>{error}</p> : null}</div>
       </div>
       <div className="voile-cote">
         <button className="bouton-icone fermer" onClick={() => setState({ showCriticalMass: false })} aria-label="Fermer">×</button>
-        <Choice label="Rayon R" value={reading} onChange={setReading} options={[{ value: "B", label: "5 sièges (3 m)" }, { value: "A", label: "3 sièges" }]} />
-        <table className="tableau" style={{ marginTop: 18 }}>
+        <table className="tableau">
           <thead><tr><th>Courbe</th><th>N pour P = 0,5</th></tr></thead>
           <tbody>
             {shown.map((s, k) => (
-              <tr key={`${s.layout}-${s.c}`}>
+              <tr key={`${s.layout}-${s.perception ?? "papier"}-${s.c}`}>
                 <td>
-                  <span style={{ display: "inline-block", width: 18, height: 3, marginRight: 8, verticalAlign: "middle", background: s.layout === "stade" ? UI_COLORS.craie : GREYS[k % GREYS.length] }} />
-                  {s.layout === "stade" ? "Notre stade" : "Tribune"}, c = {frNumber(s.c, 2)}
+                  <span style={{ display: "inline-block", width: 18, height: 3, marginRight: 8, verticalAlign: "middle", background: colorOf(s, k) }} />
+                  {s.layout === "stade" ? (s.perception === "laterale" ? "Stade, vague qui arrive" : "Stade, voisins proches") : "Tribune du papier"}, c = {frNumber(s.c, 2)}
                 </td>
                 <td>{Number.isFinite(s.N50) ? frNumber(s.N50, 1) : "–"}</td>
               </tr>

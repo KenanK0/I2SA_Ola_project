@@ -1,46 +1,29 @@
 /**
- * Moteur de l'application : possède les simulations, applique les réglages, et avance la
- * simulation active à pas fixe avec un accumulateur (indépendant de la fréquence d'affichage).
+ * Moteur de l'application : possède la simulation, applique les réglages, et avance la ola à
+ * pas fixe avec un accumulateur (indépendant de la fréquence d'affichage).
  */
-import { applauseAudio } from "@/audio/applauseAudio";
-import { ApplauseController } from "./controllers/applauseController";
-import { CrowdController } from "./controllers/crowdController";
-import { SoireeController, STAGES } from "./controllers/soireeController";
-import { OlaController } from "./controllers/olaController";
+import { OlaController, type SpectatorBuffers } from "./controllers/olaController";
 import { StadiumModel } from "./controllers/stadiumModel";
-import { getState, setSoiree, subscribe, type UiState } from "./store";
-
-export interface SimModule {
-  readonly dt: number;
-  step(): void;
-}
+import { STADIUM } from "@/sim/config";
+import { getState, setState, subscribe, type UiState } from "./store";
 
 /** Pas de simulation au plus par image : au-delà on ralentit plutôt que de bloquer l'affichage. */
-const MAX_STEPS_PER_FRAME = 400;
+const MAX_STEPS_PER_FRAME = 60;
 
 export class Engine {
   model: StadiumModel;
   ola: OlaController;
-  applause: ApplauseController;
-  crowd: CrowdController;
-  soiree: SoireeController;
   private acc = 0;
   private last: UiState;
   /** Temps de calcul de la simulation sur la dernière image (ms). */
   simMs = 0;
-  private listeners = new Set<() => void>();
+  private rebuildTimer: number | null = null;
 
   constructor() {
     const s = getState();
     this.last = s;
-    this.model = new StadiumModel(s.ola.rows);
+    this.model = new StadiumModel(STADIUM.rows);
     this.ola = new OlaController(this.model, s.ola, s.seed);
-    this.applause = new ApplauseController(this.model, s.applause, s.seed);
-    this.crowd = new CrowdController(s.crowd, s.seed);
-    this.soiree = new SoireeController(this.model, this.ola, this.applause, this.crowd, s.seed);
-    this.soiree.leader = s.soiree.leader;
-    if (s.tab === "soiree") this.soiree.enter(s.soiree.stage, s.seed);
-    applauseAudio.setVolume(s.applause.volume, s.applause.muted);
     subscribe(() => this.sync());
   }
 
@@ -49,58 +32,53 @@ export class Engine {
     const s = getState();
     const p = this.last;
     this.last = s;
-    if (s.ola.rows !== p.ola.rows) this.model.rebuild(s.ola.rows);
-    if (s.ola !== p.ola || s.seed !== p.seed || this.model.version !== this.layoutSeen) {
-      this.ola.apply(s.ola, s.seed);
+    if (s.ola !== p.ola || s.seed !== p.seed) {
+      if (this.ola.needsRebuild(s.ola)) this.scheduleRebuild();
+      else this.ola.apply(s.ola, s.seed);
     }
-    if (s.applause !== p.applause || s.seed !== p.seed || this.model.version !== this.layoutSeen) {
-      this.applause.apply(s.applause, s.seed);
-      applauseAudio.setVolume(s.applause.volume, s.applause.muted);
-    }
-    if (s.crowd !== p.crowd || s.seed !== p.seed) this.crowd.apply(s.crowd, s.seed);
-    if (s.tab !== p.tab || s.playing !== p.playing) applauseAudio.silence();
-    this.soiree.leader = s.soiree.leader;
-    if (s.tab === "soiree" && (s.soiree.stage !== p.soiree.stage || s.tab !== p.tab || s.seed !== p.seed)) {
+    if (s.resetToken !== p.resetToken) {
       this.acc = 0;
-      this.soiree.enter(s.soiree.stage, s.seed);
+      this.ola.reset(s.seed);
+      setState({ countdown: null });
     }
-    if (s.resetToken !== p.resetToken) this.resetActive(s);
-    if (s.tab !== p.tab) this.acc = 0;
-    this.layoutSeen = this.model.version;
-    this.listeners.forEach((l) => l());
-  }
-  private layoutSeen = 0;
-
-  private resetActive(s: UiState): void {
-    this.acc = 0;
-    if (s.tab === "ola") this.ola.reset(s.seed);
-    if (s.tab === "applause") this.applause.reset(s.seed);
-    if (s.tab === "crowd") this.crowd.reset(s.seed);
-    if (s.tab === "soiree") this.soiree.enter(s.soiree.stage, s.seed);
   }
 
-  /** Simulation pilotée par l'onglet courant. */
-  activeModule(): SimModule | null {
-    const tab = getState().tab;
-    if (tab === "ola") return this.ola;
-    if (tab === "applause") return this.applause;
-    if (tab === "crowd") return this.crowd;
-    if (tab === "soiree") return this.soiree.module();
-    return null;
+  /** Reconstruire les voisinages prend quelques secondes : on affiche d'abord « préparation ». */
+  private scheduleRebuild(): void {
+    if (this.rebuildTimer !== null) return;
+    setState({ preparing: true, countdown: null });
+    this.rebuildTimer = window.setTimeout(() => {
+      // deux images pour que l'indication s'affiche avant le calcul
+      requestAnimationFrame(() => {
+        const s = getState();
+        this.ola.apply(s.ola, s.seed);
+        this.acc = 0;
+        this.rebuildTimer = null;
+        setState({ preparing: false });
+      });
+    }, 30);
+  }
+
+  /** Lance une ola centrée sur un siège (avec compte à rebours). */
+  launch(seat = this.ola.defaultLaunchSeat()): void {
+    if (getState().preparing) return;
+    this.ola.launchAt(seat);
+    setState({ countdown: Math.ceil(this.ola.countdown?.left ?? 0) });
   }
 
   advance(realDt: number): void {
     const s = getState();
-    if (s.tab === "soiree") {
-      if (!s.soiree.started || !s.playing) return;
-      const next = this.soiree.tick(Math.min(realDt, 0.1) * s.speed, s.soiree.auto);
-      if (next) setSoiree({ stage: Math.min(STAGES.length - 1, s.soiree.stage + 1) });
+    if (!s.playing || s.preparing) return;
+    const dtReal = Math.min(realDt, 0.1);
+    if (this.ola.countdown) {
+      const shown = this.ola.tickCountdown(dtReal);
+      if (shown !== s.countdown) setState({ countdown: shown });
+      if (shown === 0) window.setTimeout(() => { if (getState().countdown === 0) setState({ countdown: null }); }, 700);
     }
-    const mod = this.activeModule();
-    if (!mod || !s.playing) return;
     const t0 = performance.now();
-    this.acc += Math.min(realDt, 0.1) * s.speed;
+    this.acc += dtReal * s.speed;
     let n = 0;
+    const mod = this.ola;
     while (this.acc >= mod.dt && n < MAX_STEPS_PER_FRAME) {
       mod.step();
       this.acc -= mod.dt;
@@ -108,39 +86,25 @@ export class Engine {
     }
     if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
     this.simMs = performance.now() - t0;
-    if (mod === this.applause) {
-      applauseAudio.pump(this.applause.bursts, this.applause.time, s.speed);
-      this.applause.bursts.length = 0;
-    }
   }
 
-  /** Ce que peint la vue 3D : la ola ou les applaudissements. */
-  painter(): { paint: OlaController["paint"] } {
-    const s = getState();
-    if (s.tab === "applause") return this.applause;
-    if (s.tab === "soiree") {
-      const id = this.soiree.current.id;
-      if (id === "applaudissements") return this.applause;
-      if (id === "arrivee") return { paint: (buf) => this.soiree.paintArrival(buf) };
-    }
-    return this.ola;
-  }
-
-  /** Fraction du pas suivant déjà écoulée, pour l'interpolation visuelle. */
+  /** Part du pas suivant déjà écoulée (rendu continu entre deux pas). */
   alpha(): number {
-    const mod = this.activeModule();
-    return mod ? this.acc / mod.dt : 0;
+    return Math.min(1, Math.max(0, this.acc / this.ola.dt));
   }
 
-  onChange(l: () => void): () => void {
-    this.listeners.add(l);
-    return () => this.listeners.delete(l);
+  paint(buf: SpectatorBuffers): void {
+    this.ola.paint(buf, this.alpha(), getState().showStates);
   }
 }
 
 let instance: Engine | null = null;
-/** Moteur unique, créé côté client au premier appel. */
+/** Moteur unique, créé côté client au premier appel (quelques secondes : voisinages). */
 export function getEngine(): Engine {
   if (!instance) instance = new Engine();
   return instance;
+}
+
+export function engineReady(): boolean {
+  return instance !== null;
 }

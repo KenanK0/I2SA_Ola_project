@@ -1,28 +1,30 @@
 /**
- * Couleurs réservées aux états des agents (la seule couleur de l'interface).
- * Paire chaude / froide utilisée partout : chaud = activité, sens A ; froid = calme, sens B.
+ * Couleurs.
+ * - AGENT_COLORS : états du modèle (vue « états ») et la teinte chaude de la vague.
+ * - CROWD_TINTS : tenues des spectateurs (vue normale). Tenues sobres sur les côtés, deux virages
+ *   de supporters aux couleurs de leur équipe.
+ * - UI_COLORS : interface.
  * Valeurs sRGB ; converties en linéaire pour le rendu 3D.
  */
 export const AGENT_COLORS = {
   repos: "#46566a",
   debout: "#ffb23e",
   refractaire: "#8a5a2c",
-  flash: "#fff3dc",
-  rapide: "#ff8a4c",
-  lent: "#5ec8e5",
-  silencieux: "#2a3440",
-  sensA: "#ffb23e",
-  sensB: "#5ec8e5",
 } as const;
 
-/** Couleurs de l'interface (sans teinte : la couleur appartient aux agents). */
+export const CROWD_TINTS = {
+  neutral: ["#3c4654", "#55606d", "#2f3a48", "#6b6458", "#4b5a52", "#7a7f86", "#2c3036", "#5a4a44", "#8d939a", "#3f4e63"],
+  home: ["#1f5fa8", "#2a6fc0", "#e8edf2", "#18467c"],
+  away: ["#b8322c", "#cf4a33", "#f1ece4", "#8a2420"],
+} as const;
+
 export const UI_COLORS = {
-  nuit: "#0d141d",
-  beton: "#151e29",
-  trait: "#2a3746",
-  craie: "#dde4ea",
-  brume: "#8b9bac",
-  terrain: "#0f2217",
+  nuit: "#0b1219",
+  beton: "#121b24",
+  trait: "#25323f",
+  craie: "#e6ebef",
+  brume: "#8d9caa",
+  vague: "#ffb23e",
 } as const;
 
 /** Convertit une couleur sRGB hexadécimale en composantes linéaires. */

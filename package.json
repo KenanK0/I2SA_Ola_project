@@ -1,8 +1,8 @@
 {
-  "name": "le-stade",
+  "name": "la-ola",
   "version": "1.0.0",
   "private": true,
-  "description": "Le Stade : trois phénomènes émergents (ola, applaudissements, sortie) dans un stade en 3D.",
+  "description": "La ola : une vague qui émerge de 49 331 spectateurs simulés un par un (Farkas, Helbing, Vicsek 2002), en 3D.",
   "type": "module",
   "scripts": {
     "dev": "next dev",
@@ -10,9 +10,7 @@
     "start": "npx serve out",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "exp:ola": "tsx scripts/exp-ola.ts",
-    "exp:applause": "tsx scripts/exp-applause.ts",
-    "exp:crowd": "tsx scripts/exp-crowd.ts"
+    "exp:ola": "tsx scripts/exp-ola.ts"
   },
   "dependencies": {
     "@fontsource/barlow": "5.3.0",

@@ -6,7 +6,13 @@
  * 2. Vitesse et largeur en fonction de c et du pas de temps dt.
  * 3. Calibrage : dt tel que la vitesse vaille 20 sièges/s (Farkas 2002).
  * 4. Masse critique P(N, c) : 128 essais par point (Farkas 2002, fig. 1c), tribune de 80 rangées,
- *    puis P(N) sur le stade. Critère de succès (Q14) : front actif à 100 sièges du groupe.
+ *    puis P(N) sur le stade, avec la perception du papier et la perception latérale.
+ *    Critère de succès (Q14) : front actif à 100 sièges du groupe.
+ * 5. Forme du front au départ : petit groupe ou bloc de tribune, perception du papier ou latérale.
+ *    Écart du front à une droite (sièges), inclinaison par rapport à la verticale de la tribune.
+ * 6. Calibrage de la version « comme en vrai » (perception latérale, participation) : dt pour
+ *    20 sièges/s au premier tour, largeur.
+ * 7. Fatigue : nombre de tours et durée de vie de la vague.
  *
  * Sorties : data/ola_*.csv (paramètres en tête), public/data/ola.json (courbes pour l'interface).
  * Les essais P(N, c) sont répartis sur plusieurs processus (un par série).
@@ -14,9 +20,9 @@
 import { fork } from "node:child_process";
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
-import { OLA, STADIUM } from "../src/sim/config";
+import { OLA, REAL, STADIUM } from "../src/sim/config";
 import { mean, WaveTracker } from "../src/sim/metrics";
-import { OlaSim, pickInitiators, seatsByDistance } from "../src/sim/ola";
+import { OlaSim, pickBlock, pickInitiators, seatsByDistance } from "../src/sim/ola";
 import { buildNeighbors, buildPaperTribune, buildStadium, wrapAngle, type SeatLayout } from "../src/sim/stadium";
 import { timer, writeCsv, writeJson } from "./lib/csv";
 
@@ -28,7 +34,8 @@ const READINGS = { A: OLA.radiusSeatsA, B: OLA.radiusSeatsB } as const;
 type Reading = keyof typeof READINGS;
 type LayoutKind = "tribune" | "stade";
 
-interface PnTask { index: number; layout: LayoutKind; reading: Reading; c: number; oneWay: boolean; seedBase: number }
+type Perception = "papier" | "laterale";
+interface PnTask { index: number; layout: LayoutKind; reading: Reading; c: number; oneWay: boolean; seedBase: number; perception: Perception }
 interface PnResult { task: PnTask; successes: number[]; trials: number; meanSteps: number[] }
 
 // ---------------------------------------------------------------------------
@@ -70,8 +77,9 @@ function frontDistance(sim: OlaSim, L: SeatLayout, center: number): { alive: boo
 
 function runPn(task: PnTask): PnResult {
   const L = makeLayout(task.layout);
-  const csr = buildNeighbors(L, READINGS[task.reading], OLA.w0, 1);
-  const sim = new OlaSim(L, csr, { c: task.c, deltaC: OLA.deltaC, nActive: OLA.nActive, nRefractory: OLA.nRefractory }, 0);
+  const lateral = task.perception === "laterale";
+  const csr = buildNeighbors(L, READINGS[task.reading], OLA.w0, 1, lateral ? REAL.perceptionKappa : 1);
+  const sim = new OlaSim(L, csr, { c: task.c, deltaC: OLA.deltaC, nActive: OLA.nActive, nRefractory: OLA.nRefractory, participation: lateral ? REAL.participation : 1 }, 0);
   const center = centerSeat(L);
   const order = seatsByDistance(L, center, N_VALUES[N_VALUES.length - 1]);
   const groups = new Map<number, { initiators: Int32Array; behind: Int32Array }>();
@@ -270,33 +278,38 @@ async function main(): Promise<void> {
   console.log(`4. Masse critique (${TRIALS} essais par point, ${N_VALUES.length} valeurs de N)`);
   const tasks: PnTask[] = [];
   let seedBase = 1_000_000;
-  const add = (layout: LayoutKind, reading: Reading, c: number, oneWay: boolean) =>
-    tasks.push({ index: tasks.length, layout, reading, c, oneWay, seedBase: (seedBase += 100_000) });
+  const add = (layout: LayoutKind, reading: Reading, c: number, oneWay: boolean, perception: Perception = "papier") =>
+    tasks.push({ index: tasks.length, layout, reading, c, oneWay, perception, seedBase: (seedBase += 100_000) });
   for (const reading of ["A", "B"] as Reading[]) for (const c of C_VALUES) add("tribune", reading, c, false);
   for (const reading of ["A", "B"] as Reading[]) add("tribune", reading, OLA.c, true);
   for (const reading of ["A", "B"] as Reading[]) add("stade", reading, OLA.c, false);
   for (const reading of ["A", "B"] as Reading[]) add("stade", reading, OLA.c, true);
+  add("stade", "B", OLA.c, false, "laterale");
+  add("stade", "B", OLA.c, true, "laterale");
   const results = await runParallel(tasks);
   results.sort((a, b) => a.task.index - b.task.index);
 
   const pnRows: (number | string)[][] = [];
-  const series: { layout: LayoutKind; reading: Reading; R: number; c: number; depart: string; N: number[]; P: number[]; N50: number }[] = [];
+  const series: { layout: LayoutKind; reading: Reading; R: number; c: number; depart: string; perception: Perception; N: number[]; P: number[]; N50: number }[] = [];
   for (const res of results) {
     const t = res.task;
     const P = res.successes.map((s) => s / res.trials);
     const N50 = interpolateN50(N_VALUES, P);
-    series.push({ layout: t.layout, reading: t.reading, R: READINGS[t.reading], c: t.c, depart: t.oneWay ? "un sens" : "libre", N: N_VALUES, P, N50 });
-    N_VALUES.forEach((N, k) => pnRows.push([t.layout, t.reading, READINGS[t.reading], t.c, t.oneWay ? "un sens" : "libre", N, res.successes[k], res.trials, P[k], res.meanSteps[k]]));
-    console.log(`  ${t.layout} R=${READINGS[t.reading]} c=${t.c.toFixed(2)} ${t.oneWay ? "un sens" : "libre  "} : N(P=0,5) ≈ ${Number.isFinite(N50) ? N50.toFixed(1) : "hors plage"}`);
+    series.push({ layout: t.layout, reading: t.reading, R: READINGS[t.reading], c: t.c, depart: t.oneWay ? "un sens" : "libre", perception: t.perception, N: N_VALUES, P, N50 });
+    N_VALUES.forEach((N, k) => pnRows.push([t.layout, t.perception, t.reading, READINGS[t.reading], t.c, t.oneWay ? "un sens" : "libre", N, res.successes[k], res.trials, P[k], res.meanSteps[k]]));
+    console.log(`  ${t.layout} ${t.perception} R=${READINGS[t.reading]} c=${t.c.toFixed(2)} ${t.oneWay ? "un sens" : "libre  "} : N(P=0,5) ≈ ${Number.isFinite(N50) ? N50.toFixed(1) : "hors plage"}`);
   }
   writeCsv("ola_masse_critique.csv", { ...common, essais_par_point: TRIALS, critere_succes: `front actif à ${OLA.successDistance} sièges du centre`, pas_max: 600, groupe: "N sièges les plus proches du centre" },
-    ["disposition", "lecture", "R_sieges", "c", "depart", "N", "succes", "essais", "P", "pas_moyens"], pnRows);
+    ["disposition", "perception", "lecture", "R_sieges", "c", "depart", "N", "succes", "essais", "P", "pas_moyens"], pnRows);
+
+  const real = realExperiments(stade, common);
 
   writeJson("ola.json", {
     generatedBy: "npm run exp:ola" + (QUICK ? " --quick" : ""),
     trials: TRIALS,
     successDistance: OLA.successDistance,
     lectures, calibrage: { tribune: calib, stade: calibStade }, chosenReading: chosen, dt: OLA.dt, series,
+    reel: real,
   });
   console.log(`Terminé en ${clock()}.`);
 }
@@ -307,4 +320,131 @@ function interpolateN50(Ns: number[], P: number[]): number {
     if (P[k - 1] < 0.5 && P[k] >= 0.5) return Ns[k - 1] + ((0.5 - P[k - 1]) / (P[k] - P[k - 1])) * (Ns[k] - Ns[k - 1]);
   }
   return P[0] >= 0.5 ? Ns[0] : NaN;
+}
+
+// ---------------------------------------------------------------------------
+// 5 à 7 : la version « comme en vrai »
+// ---------------------------------------------------------------------------
+interface FrontShape { cover: number; arc: number; tilt: number }
+
+/** Forme du front : siège debout le plus en avant de chaque rangée, ajusté par une droite (en mètres). */
+function frontShape(sim: OlaSim, L: SeatLayout, center: number, dir: 1 | -1): FrontShape {
+  const best = new Float64Array(L.rows).fill(-Infinity);
+  const seat = new Int32Array(L.rows).fill(-1);
+  const busy = sim.busyView();
+  for (let k = 0; k < busy.length; k++) {
+    const i = busy[k];
+    if (!sim.isActive(i)) continue;
+    const a = (dir * wrapAngle(L.phase[i] - L.phase[center]) * L.rowLengthSeats[i]) / (2 * Math.PI);
+    if (a > best[L.row[i]]) { best[L.row[i]] = a; seat[L.row[i]] = i; }
+  }
+  const pts: [number, number][] = [];
+  for (const i of seat) if (i >= 0) pts.push([L.px[i], L.pz[i]]);
+  if (pts.length < 3) return { cover: pts.length / L.rows, arc: NaN, tilt: NaN };
+  const mx = mean(pts.map((p) => p[0])), mz = mean(pts.map((p) => p[1]));
+  let sxx = 0, szz = 0, sxz = 0;
+  for (const [x, z] of pts) { sxx += (x - mx) ** 2; szz += (z - mz) ** 2; sxz += (x - mx) * (z - mz); }
+  const th = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+  const ux = Math.cos(th), uz = Math.sin(th);
+  let res = 0;
+  for (const [x, z] of pts) res += (-(x - mx) * uz + (z - mz) * ux) ** 2;
+  // inclinaison : angle entre la droite ajustée et la normale de la tribune au point moyen
+  let bi = 0, bd = Infinity;
+  for (const i of seat) if (i >= 0) { const d = (L.px[i] - mx) ** 2 + (L.pz[i] - mz) ** 2; if (d < bd) { bd = d; bi = i; } }
+  const tilt = (Math.acos(Math.min(1, Math.abs(ux * L.nx[bi] + uz * L.nz[bi]))) * 180) / Math.PI;
+  return { cover: pts.length / L.rows, arc: Math.sqrt(res / pts.length) / STADIUM.seatSpacing, tilt };
+}
+
+function realExperiments(stade: SeatLayout, common: Record<string, unknown>) {
+  const center = centerSeat(stade);
+  const csrPaper = buildNeighbors(stade, OLA.radiusSeatsB, OLA.w0, 1, 1);
+  const csrLat = buildNeighbors(stade, OLA.radiusSeatsB, OLA.w0, 1, REAL.perceptionKappa);
+  const SEEDS = QUICK ? 3 : 8;
+
+  // 5. Forme du front ------------------------------------------------------------
+  console.log("5. Forme du front au départ");
+  const times = [0.5, 1, 2, 4, 8, 15];
+  const shapeRows: (number | string)[][] = [];
+  const shapes: Record<string, { t: number; cover: number; arc: number; tilt: number }[]> = {};
+  for (const [perception, csr, dt, part] of [["papier", csrPaper, OLA.dt, 1], ["laterale", csrLat, REAL.dt, REAL.participation]] as const) {
+    for (const launch of ["groupe", "bloc"] as const) {
+      const acc = times.map(() => ({ cover: [] as number[], arc: [] as number[], tilt: [] as number[] }));
+      for (let sd = 0; sd < SEEDS; sd++) {
+        const sim = new OlaSim(stade, csr, { c: OLA.c, deltaC: OLA.deltaC, nActive: OLA.nActive, nRefractory: OLA.nRefractory, participation: part }, 500 + sd);
+        const g = launch === "bloc" ? pickBlock(stade, center, REAL.blockWidth, true, 1, OLA.radiusSeatsB) : pickInitiators(stade, csr, center, OLA.triggerN, true, 1);
+        sim.trigger(g.initiators, g.behind);
+        const last = Math.round(times[times.length - 1] / dt);
+        for (let s = 1; s <= last; s++) {
+          sim.step();
+          times.forEach((T, k) => {
+            if (s !== Math.round(T / dt)) return;
+            const f = frontShape(sim, stade, center, 1);
+            acc[k].cover.push(f.cover);
+            if (Number.isFinite(f.arc)) { acc[k].arc.push(f.arc); acc[k].tilt.push(f.tilt); }
+          });
+        }
+      }
+      const key = `${launch}-${perception}`;
+      shapes[key] = times.map((T, k) => ({ t: T, cover: mean(acc[k].cover), arc: mean(acc[k].arc), tilt: mean(acc[k].tilt) }));
+      shapes[key].forEach((r) => shapeRows.push([launch, perception, r.t, r.cover, r.arc, r.tilt]));
+      console.log(`  ${launch.padEnd(6)} ${perception.padEnd(8)} : ` + shapes[key].map((r) => `${r.t} s : hauteur ${(r.cover * 100).toFixed(0)} %, écart ${r.arc.toFixed(1)}, incl. ${r.tilt.toFixed(0)}°`).join(" | "));
+    }
+  }
+  writeCsv("ola_forme_front.csv", { ...common, graines: `500..${499 + SEEDS}`, groupe: `${OLA.triggerN} sièges les plus proches du centre`, bloc: `${REAL.blockWidth} sièges de large sur toute la hauteur`, kappa_laterale: REAL.perceptionKappa,
+    mesure: "front = siège debout le plus en avant de chaque rangée ; écart = écart quadratique moyen à la droite ajustée (sièges de 0,6 m) ; inclinaison = angle entre cette droite et la normale de la tribune" },
+    ["lancement", "perception", "t_s", "part_des_rangees_atteintes", "ecart_a_la_droite_sieges", "inclinaison_deg"], shapeRows);
+
+  // 6. Calibrage de la version réaliste ----------------------------------------------
+  console.log("6. Calibrage de la version « comme en vrai »");
+  const target = 20; // source: Farkas et al. 2002, texte p. 1 : « 12m/s (20 seats/s) »
+  const sps: number[] = [], wid: number[] = [];
+  for (let sd = 0; sd < SEEDS; sd++) {
+    const sim = new OlaSim(stade, csrLat, { c: OLA.c, deltaC: OLA.deltaC, nActive: OLA.nActive, nRefractory: OLA.nRefractory, participation: REAL.participation }, 600 + sd);
+    const g = pickBlock(stade, center, REAL.blockWidth, true, 1, OLA.radiusSeatsB);
+    sim.trigger(g.initiators, g.behind);
+    const tr = new WaveTracker(stade, 1, 20);
+    tr.start(center);
+    // premier tour : du pas 30 au pas 180 (environ 500 sièges), avant tout effet de fatigue
+    for (let s = 1; s <= 180; s++) {
+      sim.step();
+      const snap = tr.update(sim);
+      if (s >= 30 && Number.isFinite(snap.speed)) { sps.push(snap.speed); wid.push(snap.width); }
+    }
+  }
+  const calib = { seatsPerStep: mean(sps), dt: mean(sps) / target, width: mean(wid), speedWithConfigDt: mean(sps) / REAL.dt };
+  console.log(`  ${calib.seatsPerStep.toFixed(3)} sièges/pas, dt = ${calib.dt.toFixed(4)} s pour 20 sièges/s, largeur ${calib.width.toFixed(1)} sièges ; avec dt = ${REAL.dt} s : ${calib.speedWithConfigDt.toFixed(1)} sièges/s`);
+  writeCsv("ola_calibrage_reel.csv", { ...common, kappa: REAL.perceptionKappa, participation: REAL.participation, lancement: `bloc de ${REAL.blockWidth} sièges`, fenetre: "pas 30 à 180", graines: `600..${599 + SEEDS}` },
+    ["sieges_par_pas", "dt_calibre_s", "largeur_sieges", "dt_config_s", "vitesse_avec_dt_config"],
+    [[calib.seatsPerStep, calib.dt, calib.width, REAL.dt, calib.speedWithConfigDt]]);
+
+  // 7. Fatigue -----------------------------------------------------------------------
+  console.log("7. Fatigue");
+  const fatRows: (number | string)[][] = [];
+  const fatigue: { seed: number; lifetime: number; laps: number }[] = [];
+  for (let sd = 0; sd < SEEDS; sd++) {
+    const sim = new OlaSim(stade, csrLat, {
+      c: OLA.c, deltaC: OLA.deltaC, nActive: OLA.nActive, nRefractory: OLA.nRefractory,
+      participation: REAL.participation, fatigue: REAL.fatigue, recoverySteps: REAL.recoverySeconds / REAL.dt,
+    }, 700 + sd);
+    const g = pickBlock(stade, center, REAL.blockWidth, true, 1, OLA.radiusSeatsB);
+    sim.trigger(g.initiators, g.behind);
+    const tr = new WaveTracker(stade, REAL.dt);
+    tr.start(center);
+    let s = 0, laps = 0;
+    const maxSteps = Math.round(900 / REAL.dt);
+    for (s = 1; s <= maxSteps; s++) {
+      sim.step();
+      const snap = tr.update(sim);
+      laps = snap.laps;
+      if (!sim.alive) break;
+    }
+    const lifetime = s * REAL.dt;
+    fatigue.push({ seed: 700 + sd, lifetime, laps });
+    fatRows.push([700 + sd, lifetime, laps]);
+  }
+  console.log(`  durée de vie ${mean(fatigue.map((f) => f.lifetime)).toFixed(0)} s en moyenne, tours : ${fatigue.map((f) => f.laps).join(", ")}`);
+  writeCsv("ola_fatigue.csv", { ...common, fatigue: REAL.fatigue, recuperation_s: REAL.recoverySeconds, participation: REAL.participation, kappa: REAL.perceptionKappa, dt: REAL.dt, limite_s: 900 },
+    ["graine", "duree_de_vie_s", "tours_complets"], fatRows);
+
+  return { shapes, calibrage: calib, fatigue };
 }

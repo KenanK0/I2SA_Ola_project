@@ -1,78 +1,76 @@
 # Décisions du projet
 
 Ce fichier garde la trace des choix faits avant et pendant la réalisation : ceux tranchés avec
-l'auteur lors de la séance de questions (« grill-me »), et ceux pris seul quand le brief était muet
-ou incohérent. Les valeurs de paramètres et leurs sources sont dans `src/sim/config.ts`.
+l'auteur, et ceux pris seul quand le brief était muet. Les valeurs de paramètres et leurs sources
+sont dans `src/sim/config.ts`, les mesures dans `docs/RESULTATS.md`.
 
 ## Décisions validées avec l'auteur
 
+### Deuxième version (ola seule)
+
+| Question | Décision |
+|---|---|
+| Périmètre | On ne garde que la ola. Les applaudissements, la sortie et le mode Soirée sont retirés du code et de la documentation (ils restent dans l'historique git). |
+| Réalisme | Un seul mode. Le rendu visuel réaliste compte d'abord, en gardant des agents individuels dont la vague émerge. |
+| Départ en arc | Corrigé par deux ajouts au modèle, tous deux mesurés : le lancement par un bloc de tribune sur toute sa hauteur, et la perception tournée vers la vague qui arrive (voisinage allongé en travers des rangées). |
+| Perception du papier | Gardée en interrupteur (« Ce que chacun regarde : ses voisins proches »), pour comparer les deux départs. |
+| Style | Stylisé amélioré, pas photoréaliste : silhouettes géométriques, mais mouvement continu, tenues variées, projecteurs. |
+| Caméras | Deux vues : la vue d'ensemble actuelle (par défaut) et une vue « dans la tribune », à hauteur d'yeux. |
+
+### Première version (toujours valables pour la ola)
+
 | # | Question | Décision |
 |---|---|---|
-| Q1 | Notation, rendu, équipe | Démo et analyse quantitative comptent autant ; les quatre phases dans l'ordre ; CSV et graphiques dans l'application, pas de chaîne de figures séparée. |
-| Q3 | Géométrie | Anneau continu autour d'un terrain de football, tribunes séparées par des allées d'un siège que la vague peut franchir. Distances en « unités siège » (1 rangée = 1 siège). P(N) calculée sur la tribune de 80 rangées du papier et sur notre stade. |
-| Q4 | Performance | Pas une contrainte forte : on installe ce qui est utile. Toute valeur de performance annoncée est mesurée (ici : conteneur sans GPU). |
-| Q5 | Tempo des applaudissements | Les scripts gardent les valeurs du papier (λ = 1) ; la démo multiplie ω, D et K par un même facteur λ (Kuramoto est invariant par ce changement d'unité de temps). |
-| Q6 | Rapport des dispersions | 2,5 (mesure du papier) dans la démo ; `exp:applause` compare 2 (simulation du papier) et 2,5. |
-| Q7 | Basculement émergent | Hypothèse H1 (bascule individuelle aléatoire) testée telle quelle ; H2 (imitation de la synchronie perçue) seulement si H1 ne produit pas d'alternances, les deux rapportées. |
-| Q8 | Forces sociales | Coursive : Helbing et Molnár 1995 ; vomitoire : Helbing, Farkas et Vicsek 2000. Chacune validée contre son papier. |
-| Q9 | Soirée | Arrivée : illustration (remplissage), pas un modèle. Sortie : passage vers la scène du vomitoire, sous-population annoncée comme telle. |
-| Q10 | Git et Vercel | Commit et push à chaque phase sur la branche de travail, pull request à la fin ; import du dépôt dans Vercel par l'auteur. |
-| Q11 | Choix techniques | Next 16, React 19, three 0.187, React Three Fiber 9, uPlot, Vitest, tsx ; TypeScript 5.9 ; son synthétisé ; identifiants en anglais, commentaires et documentation en français. |
-| Q12 | Unité de R | Le papier écrit « R=3 » sans unité. Les deux lectures (3 sièges, ou 3 m = 5 sièges) sont mesurées ; la valeur par défaut est celle qui reproduit vitesse et largeur. Voir plus bas. |
-| Q13 | Applaudissements dans un stade | Deux régimes : champ moyen (« salle de concert », papier) par défaut, et couplage local avec délai du son (« stade réel »). |
-| Q14 | Vague déclenchée | Succès si le front actif atteint 100 sièges du groupe. Grille N = 1 à 60, c = 0,25 à 0,30, 128 essais par point. Seuls les voisins des actifs sont recalculés. |
-| Q15 | Soirée en soutenance | Pilotée au clavier (→, Page suivante) avec un bouton « Commencer » qui débloque le son ; graine fixe ; mode automatique en option. |
-| Q16 | Son | Granulaire : plusieurs claquements courts par pas, décalés au hasard ; pas un seul échantillon par pas. |
+| Q1 | Notation | Démo et analyse quantitative comptent autant ; mesures et graphiques dans l'application. |
+| Q3 | Géométrie | Anneau continu autour d'un terrain de football, tribunes séparées par des allées d'un siège que la vague peut franchir. Distances en « unités siège ». P(N) calculée sur la tribune de 80 rangées du papier et sur notre stade. |
+| Q4 | Performance | Pas une contrainte forte. Toute valeur de performance annoncée est mesurée. |
+| Q11 | Choix techniques | Next 16, React 19, three 0.187, React Three Fiber 9, uPlot, Vitest, tsx ; TypeScript 5.9 ; identifiants en anglais, commentaires et documentation en français. |
+| Q12 | Unité de R | Le papier écrit « R=3 » sans unité. Les deux lectures sont mesurées ; 3 m = 5 sièges reproduit vitesse et largeur. |
+| Q14 | Vague déclenchée | Succès si le front actif atteint 100 sièges du groupe. Grille N = 1 à 60, c = 0,25 à 0,30, 128 essais par point. |
 | Q17 | Export | Next en export statique (`output: "export"`), lançable hors ligne avec `npx serve out`. |
-| Q18 | Rendu | Stade d'environ 50 000 places, silhouettes qui lèvent les bras, léger halo (postprocessing). |
-| Q19 | Sortie | Géométries des papiers (couloir de 10 m, salle de 15 × 15 m, porte de 1 m), présentées comme « la coursive » et « le vomitoire ». |
+| Q18 | Rendu | Stade d'environ 50 000 places, silhouettes qui se lèvent et lèvent les bras. |
 
 ## Décisions prises seul (à relire)
 
-1. **Le prototype n'était pas à la racine du dépôt** mais joint au message : copié dans `reference/ola_stade.json`.
-2. **Lecture de R retenue : 5 sièges (3 m).** Mesures de `exp:ola` (régime établi, stade, départ dans un seul sens) :
-   R = 5 sièges donne 3,14 sièges/pas et une largeur de 14,8 sièges (cible 15) ; R = 3 sièges donne
-   environ 2 sièges/pas et 9 sièges de large, et ne peut pas atteindre 15 sièges avec 5 états actifs.
-   Sur la tribune du papier, R = 3 sièges rend aussi le départ dans un seul sens instable (la vague
-   s'enroule autour des initiateurs et se fragmente).
-3. **Pas de temps calibré : dt = 0,157 s**, mesuré sur le stade (et non 0,15 s, point de départ du brief).
-4. **Coordonnée le long des rangées uniforme en longueur d'arc** : avec l'angle paramétrique de
-   l'ellipse, la vitesse mesurée oscillait de ±17 % entre les virages et les côtés (artefact de mesure).
-5. **Masse critique, initiateurs** : les N sièges les plus proches du centre (distance en unités siège,
-   égalités départagées par l'indice). Le groupe du papier n'est pas décrit.
-6. **Silhouettes** : la hauteur levée suit les 5 états actifs (0,55 ; 0,9 ; 1 ; 0,9 ; 0,55). Rendu seulement.
-7. **Polices auto-hébergées** (`@fontsource`) pour que la démo fonctionne hors ligne.
-8. **Pas d'ESLint** : TypeScript strict et les tests couvrent l'essentiel ; une dépendance de moins.
-9. **Applaudissements, unité de temps** : la simulation tourne toujours dans l'unité du papier ; la démo
-   la rejoue λ = 2,2 fois plus vite. λ est lu sur la fig. 2e de Néda et al. (période ≈ 0,45 s avant la
-   synchronisation). Lors de la séance de questions, j'avais annoncé 0,3 s : la lecture de la figure donne 0,45 s.
-10. **Pas d'intégration des applaudissements** : dt = 0,02 s (Heun), validé par l'écart de q avec dt/2 (< 0,005).
-11. **Règles émergentes** : H1 (le brief) ne synchronise pas le stade. La variante retenue, H2, ajoute
-    trois ingrédients (imitation du mode des voisins, patience de 14 s, retour au rythme lent quand le bruit
-    suffit) ; chacun est justifié par l'étude d'ablation (`docs/RESULTATS.md`). Les valeurs de H2 sont des
-    choix du projet, pas des valeurs du papier.
-12. **Bascule en mode lent** : seuls les agents en mode rapide peuvent basculer ; un agent lent qui a
-    réaccéléré jusqu'au tempo du mode I redevient rapide.
-13. **Bruit perçu** : intensité constante par claquement (la formule « I0 = ω/ω » du PDF est illisible),
-    claquements par seconde et par spectateur, moyenne glissante de 3 s (temps du papier).
-14. **q affiché** : paramètre d'ordre des spectateurs seuls ; l'utilisateur (barre espace) et le meneur
-    agissent sur le couplage mais ne comptent pas dans q.
-15. **Meneur de tribune (Soirée)** : sur le stade entier, la première synchronie n'a pas le temps de se former
-    (fluctuations en 1/√N). Dans la Soirée, un meneur frappe le rythme lent à partir de 6 s avec le poids de
-    10 % de la foule, annoncé à l'écran et désactivable (« Sans meneur »). C'est un forçage extérieur, pas une
-    émergence.
-16. **Coursive** : Δt = 0,5 s (enjambée) au lieu des 2 s du papier, voir `docs/RESULTATS.md`.
-17. **Coursive, bords** : comme dans le papier, on entre aux deux bouts à une position latérale tirée au hasard.
-    Être repoussé en arrière au-delà d'un bout n'est pas compté comme une sortie.
-18. **Indicateur de files** : part des piétons de la même bande latérale (± 0,4 m) qui vont dans le même sens.
-    La part des voisins proches suggérée par le brief ne distinguait pas les files à faible densité.
-19. **Comptage des files** : profil sur 10 s, bandes de 0,5 m lissées sur 1,5 m, files d'au moins 1 m.
-    Ce comptage n'est pas discriminant (il retrouve la loi du papier même sans files) ; il est affiché, mais
-    la conclusion repose sur l'indicateur.
-20. **Vomitoire** : intégration d'Euler semi-implicite, dt = 0,002 s ; une personne est retirée 1,5 m après
-    la porte ; débit mesuré entre la 10e et la (n − 10)e sortie. La salle se vide puis se remplit à nouveau dans
-    la démo.
-21. **Soirée** : durées en mode automatique 9 s, 34 s, 60 s, 45 s ; graine fixe ; la vague part de la tribune
-    d'en face 1,2 s après le début de l'étape, avec 30 initiateurs dans un seul sens ; la sortie montre le
-    vomitoire avec 200 personnes pressées (2 m/s). L'arrivée est une animation de remplissage, sans modèle.
-22. **Écran d'ouverture** : l'application s'ouvre sur la Soirée, stade vide, caméra qui tourne lentement.
+### Modèle
+
+1. **Lecture de R retenue : 5 sièges (3 m).** R = 3 sièges ne peut pas donner 15 sièges de large avec
+   5 états actifs (voir `docs/RESULTATS.md`).
+2. **Coordonnée le long des rangées uniforme en longueur d'arc** : avec l'angle paramétrique de l'ellipse,
+   la vitesse mesurée oscillait de ±17 % entre les virages et les côtés (artefact de mesure).
+3. **Perception tournée vers la vague : κ = 2.** Le voisinage devient une ellipse de demi-axes R le long des
+   rangées et 2R en travers. Mesures exploratoires (une graine) : avec κ = 3, un groupe de 30 personnes ne
+   lance plus la vague et le voisinage compte 10 millions de liens (7 millions avec κ = 2) ; κ = 1,5 redresse
+   moins le front dans les virages. Le poids garde la forme du papier (décroissance
+   exponentielle, anisotropie w0).
+4. **Lancement en bloc** : 6 sièges de large sur toute la hauteur de la tribune, précédé d'un compte à rebours
+   de 3 s. Les initiateurs se lèvent avec un retard individuel de 0 à 2 pas. Les sièges juste derrière le bloc
+   (sur la profondeur R) sont mis en réfractaire : la vague part dans un seul sens, comme quand un meneur
+   l'annonce.
+5. **Participation : 95 %.** Les 5 % restants ne se lèvent jamais mais comptent dans le dénominateur de S_i de
+   leurs voisins (on les voit assis). Aucune donnée dans le papier : valeur à relire.
+6. **Fatigue** : chaque passage ajoute f_i au seuil, avec f_i uniforme dans [0,03 ; 0,09] (moyenne 0,06) ;
+   ce surplus s'efface en 5 minutes (décroissance exponentielle). Calibrée pour que la vague meure après 3
+   ou 4 tours. Avec une récupération plus rapide (2 minutes), la vague ne meurt pas : elle ralentit et
+   s'amincit jusqu'à un équilibre où chacun récupère entre deux passages.
+7. **Pas de temps de la version réaliste : dt = 0,138 s**, calibré pour 20 sièges/s au premier tour. La
+   perception du papier garde dt = 0,157 s.
+8. **Masse critique, initiateurs** : les N sièges les plus proches du centre. Le groupe du papier n'est pas
+   décrit.
+
+### Rendu et interface
+
+9. **Pose continue** : le modèle avance par pas de 0,14 s, mais chaque spectateur garde l'instant de son
+   activation, décalé d'un temps de réaction tiré une fois (moins d'un pas). Sa pose est une fonction douce du
+   temps écoulé : se lever en 0,28 s, bras en l'air, se rasseoir à la fin de la phase active. Un quart des
+   spectateurs ne se lève qu'à moitié. Tout cela est du rendu : le modèle n'en dépend pas.
+10. **Tenues** : couleurs sobres sur les côtés, deux virages de supporters aux couleurs de leur équipe. La vague
+    se lit au mouvement, avec une teinte ambrée légère ; l'interrupteur « Les états du modèle » redonne les
+    couleurs repos, debout, réfractaire.
+11. **Vue dans la tribune** : place par défaut un quart de tour après le lancement, rangée 18 ; on regarde le
+    terrain, tête tournée vers l'amont. La caméra monte quand le spectateur se lève.
+12. **Polices auto-hébergées** (`@fontsource`) pour que la démo fonctionne hors ligne.
+13. **Pas d'ESLint** : TypeScript strict et les tests couvrent l'essentiel.
+14. **Calcul des voisinages au chargement** (environ 7 millions de liens avec κ = 2) : il bloque le navigateur
+    quelques secondes. Un écran « Placement des 49 331 spectateurs » l'annonce, au chargement et quand on
+    change de perception.

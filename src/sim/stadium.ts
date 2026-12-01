@@ -192,11 +192,15 @@ export function localOffset(L: SeatLayout, i: number, j: number, out: { along: n
 /**
  * Construit le voisinage de rayon R (unités siège). direction = +1 : vague dans le sens horaire
  * (amont du côté -tangente) ; -1 : sens antihoraire.
+ *
+ * kappa : allongement du voisinage en travers des rangées (perception tournée vers le côté).
+ * La distance devient d = √(along² + (across/kappa)²) : avec kappa = 1, voisinage circulaire du
+ * papier ; avec kappa > 1, ellipse de demi-axes R (le long des rangées) et kappa·R (en travers).
  */
-export function buildNeighbors(L: SeatLayout, R: number, w0: number, direction: 1 | -1): NeighborCSR {
+export function buildNeighbors(L: SeatLayout, R: number, w0: number, direction: 1 | -1, kappa = 1): NeighborCSR {
   const n = L.n;
   // Grille de hachage en plan, maille = rayon de recherche en mètres.
-  const searchM = R * Math.max(L.unitAlong, L.unitAcross) * 1.05;
+  const searchM = R * Math.max(L.unitAlong, L.unitAcross * kappa) * 1.05;
   const grid = new PlanGrid(L, searchM);
   const off = { along: 0, across: 0 };
 
@@ -211,7 +215,7 @@ export function buildNeighbors(L: SeatLayout, R: number, w0: number, direction: 
     grid.forEachCandidate(L.px[i], L.pz[i], (j) => {
       if (j === i) return;
       localOffset(L, i, j, off);
-      const d = Math.hypot(off.along, off.across);
+      const d = Math.hypot(off.along, off.across / kappa);
       if (d > R + 1e-9) return;
       const cosTheta = (-direction * off.along) / d; // 1 en amont, -1 en aval
       const w = olaWeight(d, cosTheta, R, w0);

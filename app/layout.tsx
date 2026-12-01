@@ -9,8 +9,8 @@ import "uplot/dist/uPlot.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Le Stade",
-  description: "Trois phénomènes collectifs émergents dans un stade : la ola, les applaudissements, la sortie.",
+  title: "La ola",
+  description: "La ola, une vague qui émerge de 49 331 spectateurs simulés un par un.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
