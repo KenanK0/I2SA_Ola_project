@@ -11,11 +11,11 @@
 # graines=100..107
 # mesure=début de vague : vitesse et largeur sur les pas 40 à 70 ; activité amont au pas 70
 lecture,R_sieges,disposition,depart,sieges_par_pas,largeur_sieges,vagues_max,part_activite_amont
-A,3,tribune,un sens,1.61021,8.25208,4,1
-A,3,tribune,libre,2.12795,7.01667,2,1
-A,3,stade,un sens,1.65582,7.18750,1,0
-A,3,stade,libre,1.89799,7.18750,2,0.750000
-B,5,tribune,un sens,2.53888,12,4,1
-B,5,tribune,libre,2.58014,12,2,1
-B,5,stade,un sens,2.55259,12.7000,1,0
-B,5,stade,libre,2.56950,12.7271,3,1
+A,3,tribune,un sens,1.49759,8.98750,4,1
+A,3,tribune,libre,2.12944,7.04792,2,1
+A,3,stade,un sens,1.64930,7.13125,1,0
+A,3,stade,libre,1.88513,7.13125,2,0.625000
+B,5,tribune,un sens,2.54383,12,4,1
+B,5,tribune,libre,2.59698,12,2,1
+B,5,stade,un sens,2.55189,12.6729,1,0
+B,5,stade,libre,2.56989,12.6771,2,1

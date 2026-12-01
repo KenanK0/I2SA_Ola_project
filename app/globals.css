@@ -270,7 +270,8 @@ kbd {
     position: fixed; left: 0; right: 0; bottom: 0; max-height: 58dvh; z-index: 30;
     border-left: none; border-top: 1px solid var(--trait);
   }
-  .aide-vue { display: none; }
+  .aide-vue, .mesure-fps { display: none; }
+  .segments.vues button { white-space: nowrap; }
   .etat { left: 16px; bottom: 84px; }
   .etat-titre { font-size: var(--t-titre); }
   .actions-vue { bottom: 18px; width: calc(100% - 32px); justify-content: center; }

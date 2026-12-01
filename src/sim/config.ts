@@ -61,7 +61,7 @@ export const OLA = {
    */
   dt: 0.157, // choix du projet, calibré par exp:ola sur le stade, perception du papier (lecture B : 3,14 sièges/pas ÷ 20 sièges/s, Farkas 2002)
   /** Nombre d'initiateurs proposé par défaut au clic. */
-  triggerN: 30, // choix du projet : environ 3 fois la masse critique mesurée sur le stade par exp:ola (N50 ≈ 10)
+  triggerN: 30, // choix du projet : au-dessus de la masse critique mesurée sur le stade par exp:ola (N50 ≈ 23,5 avec la perception latérale, 9,7 avec celle du papier)
   /** Critère de succès d'une vague (Q14) : distance parcourue par le front, en sièges. */
   successDistance: 100, // choix du projet (Q14) : environ 60 m
   /** Nombre d'essais par point pour P(N, c). */
@@ -110,7 +110,7 @@ export const REAL = {
   /** Part des spectateurs qui participent : les autres restent assis (trous dans la vague). */
   participation: 0.95, // choix du projet, à calibrer
   /** Fatigue moyenne ajoutée au seuil à chaque passage (sensibilité individuelle uniforme dans [0,5 ; 1,5]). */
-  fatigue: 0.06, // choix du projet, à calibrer : exp:ola, la vague meurt après 3 ou 4 tours
+  fatigue: 0.06, // choix du projet, à calibrer : exp:ola, la vague meurt après 3 tours (8 graines sur 8)
   /** Temps de récupération de la fatigue (s). */
   recoverySeconds: 300, // choix du projet, à calibrer
   /** Largeur du bloc de lancement (sièges), sur toute la hauteur de la tribune. */

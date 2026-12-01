@@ -74,7 +74,7 @@ mesuré et désactivable :
 3. **Tout le monde ne participe pas.** 5 % des spectateurs restent assis quoi qu'il arrive : la vague
    a des trous, comme en vrai.
 4. **La fatigue.** Chaque passage rend un spectateur un peu plus difficile à lever. La vague ralentit,
-   s'amincit et meurt après 3 ou 4 tours, au lieu de tourner indéfiniment.
+   s'amincit et meurt après 3 tours (8 essais sur 8), au lieu de tourner indéfiniment.
 
 Le rendu est continu : le modèle avance par pas de 0,14 s, mais chaque spectateur a son propre temps
 de réaction et son amplitude (certains ne se lèvent qu'à moitié), et sa pose est calculée à chaque
@@ -89,11 +89,12 @@ image. Ces détails de rendu ne changent rien au modèle.
 | Vitesse | 20 sièges/s (pas de temps calibré) | environ 20 sièges/s (12 m/s) |
 | Largeur | 12,4 sièges, soit 7,4 m | 6 à 12 m, environ 15 sièges |
 | Forme | front droit dès le départ (écart à une droite inférieur à un siège) | « close to linear shape » |
-| Masse critique sur notre stade (50 % de réussite) | MASSE_LAT initiateurs | entre 20 et 40 (lecture de la fig. 1c) |
-| Durée de vie avec fatigue | 3 à 4 tours | non mesurée dans le papier |
+| Masse critique sur notre stade (50 % de réussite) | 23,5 initiateurs | entre 20 et 40 (lecture de la fig. 1c) |
+| Durée de vie avec fatigue | 3 tours, environ 3 minutes | non mesurée dans le papier |
 
 Avec le modèle du papier tel quel, la vague atteint 20,0 sièges/s et 14,8 sièges de large, mais la
-masse critique tombe à une dizaine d'initiateurs, deux fois moins que dans le papier. La perception
+masse critique tombe à 9,7 initiateurs sur notre stade (12,4 sur la tribune du papier), en dessous de la
+fourchette du papier. La perception
 latérale la ramène dans la fourchette du papier : chacun voit plus de voisins assis, il faut un groupe
 plus grand pour l'entraîner.
 
@@ -141,7 +142,7 @@ npm run build
 
 `npm run exp:ola` utilise exactement le code de la démo (`src/sim`, TypeScript pur). Il écrit des CSV
 dans `data/` (paramètres en tête de fichier) et `public/data/ola.json` (lu par l'interface). Les graines
-sont fixées : les chiffres se reproduisent à l'identique. Durée mesurée : DUREE_EXP sur 4 cœurs.
+sont fixées : les chiffres se reproduisent à l'identique. Durée mesurée : 8 minutes sur 4 cœurs.
 
 | Section | Fichier |
 |---|---|
@@ -206,8 +207,8 @@ compteur en bas à droite de la vue donne les vrais chiffres sur votre machine.
 
 | Mesure | Valeur |
 |---|---|
-| Calcul des voisinages au chargement (perception latérale, 7 millions de liens) | PERF_VOISINAGES |
-| Calcul de la ola pendant une vague | PERF_PAS |
+| Calcul des voisinages au chargement (perception latérale, 7 millions de liens) | 3,7 à 4,1 s (Node, 3 mesures) |
+| Calcul de la ola pendant une vague | 0,4 ms par pas (Node, 200 pas), pour 7 pas par seconde à vitesse ×1 |
 
 Les images par seconde sur une vraie carte graphique n'ont pas été mesurées.
 

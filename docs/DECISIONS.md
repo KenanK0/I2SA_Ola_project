@@ -50,8 +50,8 @@ sont dans `src/sim/config.ts`, les mesures dans `docs/RESULTATS.md`.
 5. **Participation : 95 %.** Les 5 % restants ne se lèvent jamais mais comptent dans le dénominateur de S_i de
    leurs voisins (on les voit assis). Aucune donnée dans le papier : valeur à relire.
 6. **Fatigue** : chaque passage ajoute f_i au seuil, avec f_i uniforme dans [0,03 ; 0,09] (moyenne 0,06) ;
-   ce surplus s'efface en 5 minutes (décroissance exponentielle). Calibrée pour que la vague meure après 3
-   ou 4 tours. Avec une récupération plus rapide (2 minutes), la vague ne meurt pas : elle ralentit et
+   ce surplus s'efface en 5 minutes (décroissance exponentielle). Calibrée pour que la vague meure après quelques
+   tours (mesure : 3 tours pour 8 graines sur 8). Avec une récupération plus rapide (2 minutes), la vague ne meurt pas : elle ralentit et
    s'amincit jusqu'à un équilibre où chacun récupère entre deux passages.
 7. **Pas de temps de la version réaliste : dt = 0,138 s**, calibré pour 20 sièges/s au premier tour. La
    perception du papier garde dt = 0,157 s.

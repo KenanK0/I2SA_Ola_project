@@ -12,7 +12,7 @@
 # dt_config=0.157
 # graines=tribune 200..205, stade 300..307
 disposition,lecture,R_sieges,sieges_par_pas,dt_calibre_s,largeur_sieges,vitesse_avec_dt_config
-tribune,A,3,1.54445,0.0772224,10.6080,9.83725
-tribune,B,5,2.36847,0.118424,11.9183,15.0858
-stade,A,3,1.98079,0.0990395,9.15300,12.6165
-stade,B,5,3.14167,0.157084,14.7752,20.0106
+tribune,A,3,1.62094,0.0810471,20.4933,10.3245
+tribune,B,5,2.39701,0.119850,11.9680,15.2676
+stade,A,3,1.97035,0.0985173,9.09400,12.5500
+stade,B,5,3.14362,0.157181,14.7988,20.0231

@@ -1,0 +1,15 @@
+# source=Farkas, Helbing, Vicsek 2002 (cond-mat/0210073), légende fig. 1
+# nActive=5
+# nRefractory=5
+# deltaC=0.05
+# w0=0.5
+# poids=reconstruction exp(-d/R)*((1+w0)/2+(1-w0)/2*cos(theta))
+# tribune=80 rangées x 400 sièges, périodique
+# stade=62 rangées, 20 tribunes
+# kappa=2
+# participation=0.95
+# lancement=bloc de 6 sièges
+# fenetre=pas 30 à 180
+# graines=600..607
+sieges_par_pas,dt_calibre_s,largeur_sieges,dt_config_s,vitesse_avec_dt_config
+2.77290,0.138645,12.4367,0.138000,20.0935
